@@ -1,7 +1,8 @@
 # ASTIS Releases
 
-Official download index for ASTIS CLI &amp; daemon binaries. **Every artifact is
-checksummed and signed** — see [VERIFYING.md](VERIFYING.md).
+Official download index for ASTIS CLI &amp; daemon binaries. Full documentation:
+**[astis.io/docs](https://astis.io/docs)**. Every artifact is checksummed and
+signed — see [VERIFYING.md](VERIFYING.md). Licensing: [LICENSE](LICENSE).
 
 > Binaries live in **`dist/<product>/v<version>/`** and are served directly over
 > `raw.githubusercontent.com` (the install scripts and docs download from there).
