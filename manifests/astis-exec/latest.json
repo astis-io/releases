@@ -1,0 +1,45 @@
+{
+  "product": "astis-exec",
+  "kind": "cli",
+  "version": "0.2.0",
+  "released": "2026-06-24",
+  "store_url": null,
+  "assets": [
+    {
+      "os": "darwin",
+      "arch": "amd64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-darwin-amd64.tar.gz",
+      "sha256": "d78766a4f29d794d3675975ef2781458e5e263215b9648a35bf5e026d7710fd0"
+    },
+    {
+      "os": "darwin",
+      "arch": "arm64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-darwin-arm64.tar.gz",
+      "sha256": "d56b6aca135001b0f6efdc04a782133813bc047800bf04471b8968e4673a82d0"
+    },
+    {
+      "os": "linux",
+      "arch": "amd64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-linux-amd64.tar.gz",
+      "sha256": "adf41dbfa6a9bd23d8f7aa044677a47821a7ee668842e04705f6d46d7291b0e3"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-linux-arm64.tar.gz",
+      "sha256": "f84176e3766d6223387fefcceb8ae9cedd722a523fbe38496f7d6ea35d032ad2"
+    }
+  ],
+  "planned": [],
+  "unsupported": [
+    {
+      "os": "windows",
+      "arch": "amd64",
+      "reason": "Unix-only: unseals then becomes the workload via execve(2) and reaps with waitpid/WNOHANG; no Windows equivalent. Runs only as a Linux container entrypoint."
+    }
+  ]
+}

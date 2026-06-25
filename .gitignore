@@ -1,0 +1,4 @@
+# Binaries ARE tracked here — distributed directly via raw.githubusercontent.com
+# (the install scripts + manifests download from raw URLs, so NO Git LFS:
+#  raw serves the LFS pointer, not the file). Keep artifacts as plain blobs.
+.DS_Store

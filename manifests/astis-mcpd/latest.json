@@ -1,0 +1,45 @@
+{
+  "product": "astis-mcpd",
+  "kind": "daemon",
+  "version": "0.1.0",
+  "released": "2026-06-24",
+  "store_url": null,
+  "assets": [
+    {
+      "os": "darwin",
+      "arch": "amd64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-mcpd/v0.1.0/astis-mcpd-0.1.0-darwin-amd64.tar.gz",
+      "sha256": "d1b86a4e7ec9dc395785bb5124bbe9e030bf5f49002e9109a71f5f0618b20cf7"
+    },
+    {
+      "os": "darwin",
+      "arch": "arm64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-mcpd/v0.1.0/astis-mcpd-0.1.0-darwin-arm64.tar.gz",
+      "sha256": "57be83722e3236f18dcf92d89dd4b3e20a5d5c23f111027187dbbc61901e4725"
+    },
+    {
+      "os": "linux",
+      "arch": "amd64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-mcpd/v0.1.0/astis-mcpd-0.1.0-linux-amd64.tar.gz",
+      "sha256": "ea71da9bf81e1fc7d26c7cb38cd97584cf7d0b43fb49d42a6fbe53f193a861ac"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64",
+      "ext": "tar.gz",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-mcpd/v0.1.0/astis-mcpd-0.1.0-linux-arm64.tar.gz",
+      "sha256": "d8ea21ffee9494f770fe177f5adc270e3d3c87dd9ab01a37805c76f599e704b3"
+    },
+    {
+      "os": "windows",
+      "arch": "amd64",
+      "ext": "zip",
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-mcpd/v0.1.0/astis-mcpd-0.1.0-windows-amd64.zip",
+      "sha256": "8c6871d3473af5174f4b8c1fc4d6c3a69082a3d9688bfb5f45745adc6c1b02b5"
+    }
+  ],
+  "planned": []
+}

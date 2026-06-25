@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ASTIS release manifest",
+  "description": "Source of truth for what is published for a product right now. Installers and docs read this. Sparse by design — only built targets appear in 'assets'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["product", "kind", "version", "released", "assets", "planned"],
+  "properties": {
+    "product":   { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "kebab id, e.g. astis-cli" },
+    "kind":      { "enum": ["cli", "daemon", "extension"], "description": "artifact family" },
+    "version":   { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+", "description": "semver; 0.0.0 = unreleased" },
+    "status":    { "enum": ["in-testing", "released", "deprecated"], "description": "lifecycle state (extensions/pre-release)" },
+    "released":  { "type": ["string", "null"], "description": "ISO date or null" },
+    "tag":       { "type": ["string", "null"], "description": "git release tag, e.g. astis-cli/v0.8.0" },
+    "store_url": { "type": ["string", "null"], "description": "primary store (AMO / Chrome Web Store) when applicable" },
+    "note":      { "type": "string", "description": "free-form human note (e.g. why an extension isn't distributed here yet)" },
+    "assets": {
+      "type": "array",
+      "description": "ONLY targets that actually exist now",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["os", "arch", "ext", "url", "sha256"],
+        "properties": {
+          "os":     { "enum": ["linux", "darwin", "windows", "any"] },
+          "arch":   { "enum": ["amd64", "arm64", "any"] },
+          "ext":    { "type": "string", "pattern": "^[a-z0-9.]+$" },
+          "url":    { "type": "string", "pattern": "^https://" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "sig":    { "type": "string", "pattern": "^https://" }
+        }
+      }
+    },
+    "planned": {
+      "type": "array",
+      "description": "roadmap targets not built yet — docs render as 'coming soon'",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["os", "arch"],
+        "properties": {
+          "os":   { "type": "string" },
+          "arch": { "type": "string" },
+          "status": { "enum": ["planned"], "default": "planned" }
+        }
+      }
+    },
+    "unsupported": {
+      "type": "array",
+      "description": "targets that will never be built, with a reason (e.g. OS-incompatible by design)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["os", "arch", "reason"],
+        "properties": {
+          "os":     { "type": "string" },
+          "arch":   { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}
