@@ -1,8 +1,17 @@
-# ASTIS Releases
+# ASTIS Releases — signed binaries for ASTIS tools
 
-Official download index for ASTIS CLI &amp; daemon binaries. Full documentation:
-**[astis.io/docs](https://astis.io/docs)**. Every artifact is checksummed and
-signed — see [VERIFYING.md](VERIFYING.md). Licensing: [LICENSE](LICENSE).
+ASTIS is a cryptographic trust layer: it protects your business data and proves it is
+authentic — without storing it or reading it. This repository is the official download
+index for the ASTIS command-line tools and daemon. Every artifact is checksummed and
+signed, and you can verify it yourself without an ASTIS account — see
+[VERIFYING.md](VERIFYING.md). Full documentation: <https://astis.io/docs>.
+Licensing: [LICENSE](LICENSE).
+
+| Tool | What it is for | Product page |
+|---|---|---|
+| **astis-cli** | Seal/encrypt CLI; seals secrets on your machine for [ASTIS Workload Secrets](https://astis.io/workload-secrets) (0.6.1 writes `ASTIS:v2` envelopes) | <https://astis.io/workload-secrets/quickstart> |
+| **astis-exec** | Pod-side unsealer: decrypts sealed environment values in the pod's RAM, then runs your unmodified app | <https://astis.io/workload-secrets> |
+| **astis-mcpd** | Self-hosted runtime of [ASTIS MCP](https://astis.io/mcp) for agent crypto operations in your own infrastructure | <https://astis.io/mcp> |
 
 > Binaries live in **`dist/<product>/v<version>/`** and are served directly over
 > `raw.githubusercontent.com` (the install scripts and docs download from there).
@@ -75,6 +84,32 @@ https://raw.githubusercontent.com/astis-io/releases/main/manifests/<product>/lat
 - `ext`: `tar.gz` (Unix) | `zip` (Windows)
 
 Names are **immutable** once documentation links to them.
+
+## Questions
+
+### How do I verify an ASTIS download?
+
+Hash the file locally and check the detached PGP signature against the ASTIS signing
+certificate pinned in this repository (`astis-signing.asc`), or run `./verify.sh <file>`.
+ASTIS signs the SHA-256 digest of each artifact, never the file itself, with the same
+hash-only signing that [ASTIS Sign & Verify](https://astis.io/signing) offers; anyone can
+check the result with `gpg`, without an ASTIS account. Step by step:
+[VERIFYING.md](VERIFYING.md).
+
+### Which astis-exec reads `ASTIS:v3` envelopes and sends the pod proof?
+
+astis-exec 0.2.0, the build in this repository, reads `ASTIS:v2` and sends the projected
+service-account token. Reading `ASTIS:v3` and the pod proof (a TokenRequest token bound to
+the pod, which an organization on ASTIS HYOK CVS checks) come with astis-exec 0.4.0, whose
+source is in [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk/tree/main/sdks/go/cmd/astis-exec).
+`manifests/astis-exec/latest.json` always names the current build.
+
+### Where is the source?
+
+The source of astis-exec and of the Workload Secrets SDKs is open (Apache-2.0) in
+[astis-io/astis-sdk](https://github.com/astis-io/astis-sdk); deployable Kubernetes examples
+are in [astis-io/astis-kubernetes](https://github.com/astis-io/astis-kubernetes). The
+binaries in this repository are covered by [LICENSE](LICENSE).
 
 ## Verifying & auditing
 
