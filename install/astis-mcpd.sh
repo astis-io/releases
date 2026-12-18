@@ -149,7 +149,13 @@ EXPECTED_FP="1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
 curl -fsSL "${URL}.asc" -o "$file.asc" || die "no signature (.asc) for this asset — refusing to install"
 curl -fsSL "$PUBKEY_URL" -o "$tmp/astis-signing.asc" || die "cannot fetch the release signing key"
 GNUPGHOME="$tmp/gnupg"; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"; export GNUPGHOME
-gpg --batch --quiet --import "$tmp/astis-signing.asc" 2>/dev/null || die "cannot import the release signing key"
+if ! gpg --batch --quiet --import "$tmp/astis-signing.asc" 2>/dev/null; then
+  # gpg may create its sockets inside the keyring directory, and a socket path is
+  # limited to about 100 bytes, so a long TMPDIR can make the import fail.
+  [ "${#GNUPGHOME}" -le 80 ] \
+    || die "cannot import the release signing key: the temporary keyring path ($GNUPGHOME, ${#GNUPGHOME} characters) may be too long for gpg's sockets; set TMPDIR to a shorter directory, such as /tmp"
+  die "cannot import the release signing key"
+fi
 # The key file must hold exactly one primary key, the pinned one.
 primaries=$(gpg --batch --with-colons --fingerprint 2>/dev/null \
   | awk -F: '$1 == "pub" { want = 1; next } $1 == "fpr" && want { print $10; want = 0 }')
@@ -194,7 +200,7 @@ if [ "$CHECK_VERSION" = "yes" ]; then
   vrc=0
   wait "$vpid" || vrc=$?
   vpid=
-  [ "$vrc" -eq 0 ] || die "cannot run the unpacked binary to confirm its version (exit $vrc); if the temporary directory is mounted noexec, set TMPDIR to one that is not — refusing"
+  [ "$vrc" -eq 0 ] || die "cannot run the unpacked binary to confirm its version (exit $vrc). Usual causes: a build for another platform, or a temporary directory mounted noexec (then set TMPDIR to another directory) — refusing"
   reported=$(head -n 1 "$tmp/version.out" | tr -d '\r')
   [ "$reported" = "$PRODUCT $VERSION" ] \
     || die "the unpacked binary reports '$reported', not '$PRODUCT $VERSION' — refusing"
