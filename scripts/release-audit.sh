@@ -6,7 +6,8 @@
 #
 # Checks, in order:
 #   1. every artifact's sha256 == its .sha256 sidecar
-#   2. every .asc is a good signature by the pinned ASTIS signing key (hash-first):
+#   2. every .asc is a good signature over its file's SHA-256 digest by the pinned
+#      release signing key:
 #      the key file must hold exactly that one primary key, and each signature's
 #      VALIDSIG must name it
 #   3. dist/SIGNATURES.json is valid JSON and its count == number of .asc files
@@ -35,7 +36,7 @@ need gpg
 need openssl
 need find
 [ -d dist ] || { printf 'ERROR: run from the repo root (no ./dist)\n' >&2; exit 2; }
-[ -f "$PUBKEY" ] || { printf 'ERROR: signing key not found: %s\n' "$PUBKEY" >&2; exit 2; }
+[ -f "$PUBKEY" ] || { printf 'ERROR: release signing key file not found: %s\n' "$PUBKEY" >&2; exit 2; }
 
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
@@ -80,7 +81,7 @@ if gpg --batch --quiet --import "$PUBKEY" 2>/dev/null; then
     note_fail "$PUBKEY must hold exactly the pinned key (primary key(s): $(echo $primaries); expected $EXPECTED_FP)"
   fi
 else
-  note_fail "cannot import signing key $PUBKEY"
+  note_fail "cannot import the release signing key file $PUBKEY"
 fi
 # good_sig_by_pin <gpg exit> <status lines>: exactly one good signature, none bad or
 # unverifiable, and VALIDSIG names the pinned primary key (last field).
@@ -104,7 +105,7 @@ while IFS= read -r asc; do
   if good_sig_by_pin "$rc" "$status"; then
     n_ok=$((n_ok + 1))
   else
-    note_fail "not a good signature by $EXPECTED_FP: ${asc#dist/}"
+    note_fail "no good signature over the SHA-256 digest by $EXPECTED_FP: ${asc#dist/}"
   fi
 done < "$WORK/asc.list"
 printf '   %s/%s signature(s) verified\n' "$n_ok" "$n_asc"

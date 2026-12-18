@@ -1,11 +1,12 @@
 # Verifying ASTIS release artifacts
 
 Every artifact ships with a SHA-256 checksum (`<asset>.sha256`) and a detached
-PGP signature (`<asset>.asc`). **Always verify before running** — especially for
-security tooling.
+PGP signature over that SHA-256 digest (`<asset>.asc`). **Always verify before
+running** — especially for security tooling.
 
-ASTIS signs its own releases with the **same zero-knowledge signing API customers
-use** (`POST /v1/sign`). We eat our own dog food: the signer never sees the file.
+ASTIS signs its own releases with the same signing API customers use
+(`POST /v1/sign`): the signing service receives only the SHA-256 digest of each file,
+never the file.
 
 ## 1. Checksum
 
@@ -15,11 +16,11 @@ Each asset ships a `<asset>.sha256` next to it:
 echo "$(cat astis-cli-0.7.0-darwin-arm64.tar.gz.sha256)  astis-cli-0.7.0-darwin-arm64.tar.gz" | sha256sum -c
 ```
 
-## 2. Signature (PGP, hash-first / zero-knowledge)
+## 2. Signature (PGP, over the SHA-256 digest)
 
-ASTIS signs the **SHA-256 digest** of each artifact — never the file content.
-The signer (CryptoVault Service) only ever receives 32 bytes. This is the same
-hash-first property every customer gets: the document never crosses the ASTIS edge.
+ASTIS signs the **SHA-256 digest** of each artifact, never the file content. The
+signing service (CryptoVault Service) receives only that 32-byte digest. Customers
+who sign through the same API send it only digests as well.
 
 A direct consequence: the signature is over the digest, so the **conventional**
 
@@ -76,8 +77,8 @@ pass:
 ## 3. Verify over HTTP (no gpg, no account)
 
 No `gpg`? ASTIS hosts an anonymous verifier. You still compute the SHA-256
-yourself; the endpoint needs no API key. ASTIS resolves the signer certificate
-from the signature itself, so you don't even supply a key:
+yourself; the endpoint needs no API key. ASTIS finds the signer's public key from
+the signature itself, so you don't even supply a key:
 
 ```sh
 HASH=$(openssl dgst -sha256 -binary astis-cli-0.7.0-darwin-arm64.tar.gz | base64)
@@ -89,8 +90,8 @@ curl -sS https://api.astis.io/public/v1/verify \
 # → {"valid": true, "signerFingerprint": "…", "keyRevoked": false, "keyExpired": false}
 ```
 
-`valid` flips to `false` on any altered byte. You can also fetch the certificate
-by fingerprint (anonymous) — e.g. to pin it or feed `gpg`:
+`valid` flips to `false` on any altered byte. You can also fetch the release
+signing key by fingerprint (anonymous) — e.g. to pin it or feed `gpg`:
 
 ```sh
 curl -fsSL https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB
@@ -99,8 +100,8 @@ curl -fsSL https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F
 
 > **Trust note.** The keyless call trusts ASTIS to answer *which* key signed.
 > For a trust-minimised check that needs no ASTIS at all, use the local `gpg`
-> path (§2) with the pinned certificate. Both check the same math; they differ
-> only in where the public key comes from.
+> path (§2) with the pinned release signing key. Both check the same math; they
+> differ only in where the public key comes from.
 
 ## 4. One step (what the installers do)
 
@@ -111,7 +112,7 @@ whose SHA-256 differs from the manifest, and (astis-cli, astis-exec) a binary wh
 `--version` does not report the manifest version. If you install manually, run
 §1 and §2 yourself.
 
-## Signer identity
+## The release signing key
 
 ```
 ASTIS Signing Key <signing@astis.io>

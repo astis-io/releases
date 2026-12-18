@@ -1,6 +1,6 @@
 #!/bin/sh
-# Verify an ASTIS release artifact: its detached PGP signature must be good AND made by
-# the ASTIS release signing key, fingerprint
+# Verify an ASTIS release artifact: its detached PGP signature over the file's SHA-256
+# digest must be good AND made by the release signing key, fingerprint
 #   1F1101A1778EEDFECF22C9A7B4615113F3C05CDB
 # A good signature by any other key is rejected.
 #
@@ -31,7 +31,7 @@ command -v gpg     >/dev/null 2>&1 || { echo "need: gpg" >&2; exit 3; }
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 key="${ASTIS_SIGNING_KEY:-$here/astis-signing.asc}"
-[ -f "$key" ] || { echo "signing key not found: $key (astis-signing.asc from this repository)" >&2; exit 2; }
+[ -f "$key" ] || { echo "release signing key file not found: $key (astis-signing.asc from this repository)" >&2; exit 2; }
 
 work=$(mktemp -d)
 GNUPGHOME="$work/gnupg"
@@ -49,11 +49,11 @@ mkdir -m 700 "$GNUPGHOME"
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
 # 1. The key file must hold exactly one primary key, the pinned one.
-gpg --batch --quiet --import "$key" 2>/dev/null || fail "cannot import signing key $key"
+gpg --batch --quiet --import "$key" 2>/dev/null || fail "cannot import the release signing key file $key"
 primaries=$(gpg --batch --with-colons --fingerprint 2>/dev/null \
   | awk -F: '$1 == "pub" { want = 1; next } $1 == "fpr" && want { print $10; want = 0 }')
 [ "$primaries" = "$EXPECTED_FP" ] \
-  || fail "$key is not the ASTIS release key (primary key(s): $(echo $primaries); expected $EXPECTED_FP)"
+  || fail "$key is not the release signing key alone (primary key(s): $(echo $primaries); expected $EXPECTED_FP)"
 
 # 2. The signature over the local SHA-256 digest must be good, and the only one, and its
 #    VALIDSIG line must name the pinned primary key (last field; the first is the subkey).
@@ -69,7 +69,7 @@ signer=$(printf '%s\n' "$status" | awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { p
 
 if [ "$rc" -eq 0 ] && [ "$n_good" -eq 1 ] && [ "$n_valid" -eq 1 ] && [ "$n_bad" -eq 0 ] \
    && [ "$signer" = "$EXPECTED_FP" ]; then
-  printf 'OK: %s: good signature by the ASTIS release key %s\n' "$f" "$EXPECTED_FP"
+  printf 'OK: %s: good signature over its SHA-256 digest by the release signing key %s\n' "$f" "$EXPECTED_FP"
   exit 0
 fi
-fail "$f: not a good signature by the ASTIS release key $EXPECTED_FP (gpg exit $rc, signed by: ${signer:-unknown key})"
+fail "$f: no good signature over its SHA-256 digest by the release signing key $EXPECTED_FP (gpg exit $rc, signed by: ${signer:-unknown key})"

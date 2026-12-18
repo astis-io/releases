@@ -17,9 +17,9 @@ Licensing: [LICENSE](LICENSE).
 > `raw.githubusercontent.com` (the install scripts and docs download from there).
 > The machine-readable source of truth for "what exists right now" is
 > `manifests/<product>/latest.json`; it lists each asset's URL and SHA-256, but it
-> is not signed. Each binary ships a `.sha256` and a detached PGP signature
-> (`.asc`). `./verify.sh` accepts a file only if its signature is good and made by
-> the ASTIS signing key `1F1101A1778EEDFECF22C9A7B4615113F3C05CDB`.
+> is not signed. Each binary ships a `.sha256` and a detached PGP signature over its
+> SHA-256 digest (`.asc`). `./verify.sh` accepts a file only if that signature is good
+> and made by the release signing key `1F1101A1778EEDFECF22C9A7B4615113F3C05CDB`.
 
 ## Products & platform coverage
 
@@ -128,12 +128,12 @@ Names are **immutable** once documentation links to them.
 
 ### How do I verify an ASTIS download?
 
-Hash the file locally and check the detached PGP signature against the ASTIS signing
-certificate pinned in this repository (`astis-signing.asc`), or run `./verify.sh <file>`.
-ASTIS signs the SHA-256 digest of each artifact, never the file itself, with the same
-hash-only signing that [ASTIS Sign & Verify](https://astis.io/signing) offers; anyone can
-check the result with `gpg`, without an ASTIS account. Step by step:
-[VERIFYING.md](VERIFYING.md).
+Hash the file locally and check the detached PGP signature over that SHA-256 digest
+against the release signing key pinned in this repository (`astis-signing.asc`), or run
+`./verify.sh <file>`. ASTIS signs the SHA-256 digest of each artifact, never the file
+itself: the signing service receives only the digest. This is the same hash-only signing
+that [ASTIS Sign & Verify](https://astis.io/signing) offers; anyone can check the result
+with `gpg`, without an ASTIS account. Step by step: [VERIFYING.md](VERIFYING.md).
 
 ### Which clients read `ASTIS:v3`, and which need `ASTIS:v2`?
 
@@ -167,13 +167,17 @@ binaries in this repository are covered by [LICENSE](LICENSE).
 ## Verifying & auditing
 
 - **End users:** verify any download yourself with [VERIFYING.md](VERIFYING.md)
-  (hash-first PGP — ASTIS signs the SHA-256 digest, never your file).
+  (a PGP signature over each file's SHA-256 digest; ASTIS signs the digest, never
+  the file).
 - **Maintainers / CI:** run [`scripts/release-audit.sh`](scripts/release-audit.sh)
   from the repo root before and after publishing. It re-checks every `.sha256`,
-  verifies every `.asc` against the pinned signing key
-  `1F1101A1778EEDFECF22C9A7B4615113F3C05CDB`, validates `dist/SIGNATURES.json`,
-  and syntax-checks the installers. Add `RAW_SMOKE=1` after publishing to also
-  probe the live `raw.githubusercontent.com` URLs.
+  verifies every `.asc` (a signature over the file's SHA-256 digest) against the
+  pinned release signing key `1F1101A1778EEDFECF22C9A7B4615113F3C05CDB`, validates
+  `dist/SIGNATURES.json`, syntax-checks the installers, and checks that no
+  installer's minimum version is above its manifest and that every manifest asset is
+  in `dist/` under its conventional name, with the SHA-256 the manifest gives. Add
+  `RAW_SMOKE=1` after publishing to also probe the live `raw.githubusercontent.com`
+  URLs.
 
   ```sh
   ./scripts/release-audit.sh

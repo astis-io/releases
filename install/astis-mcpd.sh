@@ -139,21 +139,22 @@ expected=$(cut -d' ' -f1 < "$file.sha256")
 [ "$expected" = "$actual" ] || die "checksum MISMATCH (expected $expected, got $actual) — aborting"
 say "✓ SHA-256 matches the manifest and the .sha256 file"
 
-# signature (PGP, hash-first) — MANDATORY, fail-closed
-# ASTIS signs the SHA-256 digest, never the file (zero-knowledge): hash locally,
-# hand gpg the digest. This is why a plain `gpg --verify file.asc file` would fail.
+# PGP signature over the SHA-256 digest — MANDATORY, fail-closed
+# ASTIS signs the SHA-256 digest of each file, never the file itself: the signing
+# service receives only the digest. So hash locally and hand gpg the digest; a plain
+# `gpg --verify file.asc file` would fail.
 need gpg
 need openssl
 EXPECTED_FP="1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
 curl -fsSL "${URL}.asc" -o "$file.asc" || die "no signature (.asc) for this asset — refusing to install"
-curl -fsSL "$PUBKEY_URL" -o "$tmp/astis-signing.asc" || die "cannot fetch signing key"
+curl -fsSL "$PUBKEY_URL" -o "$tmp/astis-signing.asc" || die "cannot fetch the release signing key"
 GNUPGHOME="$tmp/gnupg"; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"; export GNUPGHOME
-gpg --batch --quiet --import "$tmp/astis-signing.asc" 2>/dev/null || die "cannot import signing key"
+gpg --batch --quiet --import "$tmp/astis-signing.asc" 2>/dev/null || die "cannot import the release signing key"
 # The key file must hold exactly one primary key, the pinned one.
 primaries=$(gpg --batch --with-colons --fingerprint 2>/dev/null \
   | awk -F: '$1 == "pub" { want = 1; next } $1 == "fpr" && want { print $10; want = 0 }')
 [ "$primaries" = "$EXPECTED_FP" ] \
-  || die "signing key file is not the ASTIS key alone (primary key(s): $(echo $primaries); expected $EXPECTED_FP) — refusing"
+  || die "the key file is not the release signing key alone (primary key(s): $(echo $primaries); expected $EXPECTED_FP) — refusing"
 # Exactly one good signature, none bad or unverifiable, and VALIDSIG names the pinned
 # primary key (last field; the first one is the signing subkey).
 rc=0
@@ -166,8 +167,8 @@ n_bad=$(printf '%s\n' "$status" \
 signer=$(printf '%s\n' "$status" | awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }')
 [ "$rc" -eq 0 ] && [ "$n_good" -eq 1 ] && [ "$n_valid" -eq 1 ] && [ "$n_bad" -eq 0 ] \
   && [ "$signer" = "$EXPECTED_FP" ] \
-  || die "SIGNATURE verification FAILED (not a good signature by $EXPECTED_FP) — refusing to install"
-say "✓ signature ok (PGP $EXPECTED_FP)"
+  || die "SIGNATURE verification FAILED: no good signature over the SHA-256 digest by the release signing key $EXPECTED_FP — refusing to install"
+say "✓ signature over the SHA-256 digest ok (release signing key $EXPECTED_FP)"
 
 # ── unpack + confirm the version + install ──────────────────────────
 tar -xzf "$file" -C "$tmp" || die "cannot unpack $NAME"
