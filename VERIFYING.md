@@ -28,25 +28,50 @@ gpg --verify astis-cli-0.6.1-darwin-arm64.tar.gz.asc astis-cli-0.6.1-darwin-arm6
 ```
 
 does **not** work — `gpg` would hash the whole file, but the signature is over the
-32-byte digest. You hash locally and hand `gpg` the digest instead:
+32-byte digest. You hash locally and hand `gpg` the digest instead, in a temporary
+keyring that holds only the release signing key, and then check that the signature
+was made by the pinned fingerprint:
 
 ```sh
-# one-time: import the signer certificate (pinned in this repo)
+# 1. A temporary keyring with only the release signing key (pinned in this repo)
+K=$(mktemp -d)
 curl -fsSL https://raw.githubusercontent.com/astis-io/releases/main/astis-signing.asc -o astis-signing.asc
-gpg --import astis-signing.asc
+gpg --homedir "$K" --import astis-signing.asc
+gpg --homedir "$K" --with-colons --fingerprint \
+  | awk -F: '$1 == "pub" { p = 1; next } $1 == "fpr" && p { print $10; p = 0 }'
+#    must print exactly one line: 1F1101A1778EEDFECF22C9A7B4615113F3C05CDB
 
-# verify: hash locally, feed the digest to gpg
-openssl dgst -sha256 -binary astis-cli-0.6.1-darwin-arm64.tar.gz \
-  | gpg --verify astis-cli-0.6.1-darwin-arm64.tar.gz.asc -
+# 2. Hash the file locally, give gpg only the digest, keep gpg's status lines
+openssl dgst -sha256 -binary astis-cli-0.7.0-darwin-arm64.tar.gz \
+  | gpg --homedir "$K" --status-fd 1 --verify astis-cli-0.7.0-darwin-arm64.tar.gz.asc - > status.txt
+
+# 3. Exactly one good signature, nothing bad or unverifiable, made by the pinned key
+grep -c '^\[GNUPG:\] GOODSIG ' status.txt
+#    must print 1
+grep -E '^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|NO_PUBKEY) ' status.txt
+#    must print nothing
+awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }' status.txt
+#    must print exactly one line: 1F1101A1778EEDFECF22C9A7B4615113F3C05CDB
+
+# 4. Clean up
+gpgconf --homedir "$K" --kill all; rm -rf "$K" status.txt
 ```
 
-Or use the helper (does the hash+verify for you):
+On screen gpg also prints `Good signature from "ASTIS Signing Key <signing@astis.io>"`
+and a warning that there is no indication that the signature belongs to the owner.
+Step 3 is what establishes the signer. `Good signature` alone is not enough: gpg
+prints it for a signature by any key in the keyring, and also, with exit status 0,
+for a signature by an expired or revoked key; in those two cases the status lines
+carry `EXPKEYSIG` or `REVKEYSIG` instead of `GOODSIG`. The last field of the
+`VALIDSIG` line is the primary key's fingerprint; its first field is the signing
+subkey's.
+
+Or use the helper, which does steps 1–4 for you and prints `OK: …` only if they all
+pass:
 
 ```sh
 ./verify.sh dist/astis-cli/v0.6.1/astis-cli-0.6.1-darwin-arm64.tar.gz
 ```
-
-Expected: `gpg: Good signature from "ASTIS Signing Key <signing@astis.io>"`.
 
 ## 3. Verify over HTTP (no gpg, no account)
 
@@ -79,36 +104,54 @@ curl -fsSL https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F
 
 ## 4. One step (what the installers do)
 
-`install/*.sh` perform checksum + PGP signature verification automatically and
-refuse to install on any mismatch (fail-closed). If you install manually, run
-steps 1–2 yourself.
+`install/*.sh` run §1 and §2 automatically and refuse to install on any
+mismatch (fail-closed). They also refuse a version below the minimum written into
+the installer, an asset that is not named for the version in the manifest, a file
+whose SHA-256 differs from the manifest, and (astis-cli, astis-exec) a binary whose
+`--version` does not report the manifest version. If you install manually, run
+§1 and §2 yourself.
 
 ## Signer identity
 
 ```
 ASTIS Signing Key <signing@astis.io>
-fingerprint  1F11 01A1 778E EDFE CF22  C9A7 B461 5113 F3C0 5CDB
-algorithm    EdDSA (Ed25519) + SHA-256
+primary key     1F11 01A1 778E EDFE CF22  C9A7 B461 5113 F3C0 5CDB
+signing subkey  2103 3187 7D33 48FE E236  4DD0 1063 E88B E978 CE54
+algorithm       EdDSA (Ed25519) + SHA-256
+created         2026-06-24
+expires         2031-06-23
 ```
 
 The private key lives in CVS under a per-org PIN-gated KEK (3-party split: admin
-PIN + ASTIS server factor + platform key) — ASTIS cannot use it alone. Rotations
-are announced here; old keys stay valid for already-signed releases.
+PIN + ASTIS server factor + platform key) — ASTIS cannot use it alone.
 
-## Built-in transparency
+**Expiry and rotation.** The release signing key expires on 2031-06-23. A new
+release signing key will be announced in this repository before then. Signatures
+made with this key do not stay valid after that date: `verify.sh` and the
+installers accept only the one fingerprint pinned in them, and once the key has
+expired gpg reports `EXPKEYSIG` instead of `GOODSIG` for every signature made with
+it, earlier releases included, so those checks fail.
 
-Each signature carries three **signed** notation subpackets (hashed — they cannot
-be stripped without breaking the signature):
+## Notations in each signature
 
-| notation | meaning |
+Each signature carries four notations in its hashed (signed) area, so they cannot
+be removed or changed without breaking the signature:
+
+| notation | value |
 |---|---|
-| `astis_audit_id@astis.io` / `audit@astis.io` | the audit-service event id for this signing |
-| `verify_url@astis.io` | public verification URL for this signature |
-| `signer_wkd_url@astis.io` | WKD URL to fetch this signer's certificate |
+| `audit@astis.io` | the audit event id of this signing (a UUID); `dist/SIGNATURES.json` lists the same value as `audit_event_id` |
+| `astis_audit_id@astis.io` | an audit id for this signing in the form `aud_<32 hex digits>` |
+| `signer_fingerprint@astis.io` | the primary key fingerprint, as stated by the signer |
+| `signer_key_url@astis.io` | `https://api.astis.io/public/v1/keys/<fingerprint>`, where the key can be fetched |
 
 ```sh
-gpg --list-packets astis-cli-0.6.1-darwin-arm64.tar.gz.asc | grep notation
+gpg --list-packets astis-cli-0.7.0-darwin-arm64.tar.gz.asc | grep notation
 ```
 
-`dist/SIGNATURES.json` lists every artifact with its SHA-256, signer fingerprint,
-and audit id.
+The notations are information, not a check: whoever makes a signature writes them,
+so `signer_fingerprint@astis.io` says nothing on its own. The signer is established
+by the `VALIDSIG` check in §2.
+
+`dist/SIGNATURES.json` lists every artifact with its SHA-256 and audit event id,
+together with the signer's fingerprints. It is signed like the artifacts:
+`./verify.sh dist/SIGNATURES.json`.
