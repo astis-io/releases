@@ -15,7 +15,10 @@ to verify.
     the fingerprint string the server reported.
 - **astis-exec 0.4.0** — pod-side workload unsealer · linux/darwin × amd64/arm64 (Unix-only)
   - Reads `ASTIS:v3` and `ASTIS:v2`.
-  - Presents a pod-bound token (TokenRequest) as the pod proof.
+  - Presents a pod-bound token (TokenRequest) as the pod proof when its service
+    account may request one for itself (RBAC); otherwise, by default, it falls back
+    to the projected token, which an organization that requires the pod proof
+    refuses.
   - Refuses an envelope format it does not know before starting the application.
   - Logs nothing derived from a secret: for each value it opens, only the variable
     name and the envelope format.
@@ -31,13 +34,17 @@ to verify.
 - **astis-exec 0.2.0** writes to standard error, for every value it opens, the first
   12 hex digits of the value's SHA-256 and its length. Upgrade to astis-exec 0.4.0,
   and treat pod logs collected under 0.2.0 as sensitive: whoever holds them can test
-  guesses of a short or guessable value against the hash prefix and the length.
+  guesses of a short or guessable value against the hash prefix and the length. If
+  those logs were kept or shipped to a log system, consider replacing the short or
+  guessable values 0.2.0 opened. Existing envelopes do not need to be sealed again
+  because of this.
 - **astis-exec 0.2.0** reads only `ASTIS:v2`. It passes an `ASTIS:v3` value to the
   application unchanged and without an error. Upgrade to astis-exec 0.4.0, or seal
   values for 0.2.0 with `astis-cli encrypt --envelope-format v2`.
 - **astis-cli 0.6.1** `--pin-fingerprint` compares the pin with the fingerprint string
   the server reports, not with the key the value is sealed to; astis-cli 0.7.0 checks
-  the key itself.
+  the key itself. 0.7.0 writes `ASTIS:v3` by default: for clients that read only
+  `ASTIS:v2`, seal with `--envelope-format v2`.
 
 Details: [Security notes for earlier versions](README.md#security-notes-for-earlier-versions).
 

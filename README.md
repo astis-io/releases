@@ -79,11 +79,13 @@ Earlier builds stay in `dist/`. If you run one of these, read its note.
   and the value's length to standard error:
   `[astis-exec] unsealed <NAME> (sha256=<12 hex digits>, <length> bytes)`. Upgrade to
   astis-exec 0.4.0, which logs, for each value it opens, only the variable name and
-  the envelope format. Treat
-  pod logs collected while 0.2.0 was running as sensitive: whoever holds them can test
-  guesses of a short or guessable value, such as a PIN or a dictionary word, against
-  the hash prefix and the length. For a long random value the prefix is of no
-  practical help.
+  the envelope format. Treat pod logs collected while 0.2.0 was running as sensitive:
+  whoever holds them can test guesses of a short or guessable value, such as a PIN or
+  a dictionary word, against the hash prefix and the length. For a long random value
+  the prefix is of no practical help. If those logs were kept, or shipped to a log
+  system, consider replacing the short or guessable values that 0.2.0 opened. The
+  envelopes themselves are not affected: values you keep do not need to be sealed
+  again, and astis-exec 0.4.0 reads the existing `ASTIS:v2` envelopes.
 - It reads only `ASTIS:v2` envelopes. An `ASTIS:v3` value, which astis-cli 0.7.0
   writes by default, is passed to the application unchanged and without an error, so
   the application receives the sealed string instead of the secret. Upgrade to
@@ -95,7 +97,11 @@ Earlier builds stay in `dist/`. If you run one of these, read its note.
 - `--pin-fingerprint` compares the pin with the fingerprint string the server
   reports; it does not check the key the value is then sealed to. astis-cli 0.7.0
   computes the fingerprint of that key itself (the hex SHA-256 of the raw X25519
-  public key) and compares it with the pin. If you rely on the pin, use 0.7.0.
+  public key) and compares it with the pin. If you rely on the pin, use 0.7.0. Note
+  that 0.7.0 writes `ASTIS:v3` by default: for pods whose client reads only
+  `ASTIS:v2` (astis-exec 0.2.0, the Python, Node.js and Java SDKs, the Spring Boot
+  starter; see [which clients read which](#which-clients-read-astisv3-and-which-need-astisv2)),
+  seal with `astis-cli encrypt --envelope-format v2`.
 
 ## Direct download
 
@@ -151,9 +157,12 @@ For a client that reads only `ASTIS:v2`, seal with
 `astis-cli encrypt --envelope-format v2`.
 
 astis-exec 0.4.0 also presents a pod-bound token (TokenRequest) as the pod proof, which an
-organization on ASTIS HYOK CVS checks, where 0.2.0 sends the projected service-account
-token. It refuses an envelope format it does not know before starting the application,
-and logs nothing derived from a secret. Its source is in
+organization on ASTIS HYOK CVS checks. For that, the pod's service account needs RBAC
+permission to request a token for itself (`create` on `serviceaccounts/token`). Without
+it, the default mode falls back to the projected service-account token, the one 0.2.0
+always sends, and an organization that requires the pod proof refuses it. astis-exec
+0.4.0 refuses an envelope format it does not know before starting the application, and
+logs nothing derived from a secret. Its source is in
 [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk/tree/main/sdks/go/cmd/astis-exec).
 `manifests/astis-exec/latest.json` always names the current build.
 
