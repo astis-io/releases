@@ -69,6 +69,34 @@ curl -fsSL https://raw.githubusercontent.com/astis-io/releases/main/install/asti
 If there's no build for your platform yet, the installer tells you exactly which
 platforms are available — it never leaves you with a broken download.
 
+## Security notes for earlier versions
+
+Earlier builds stay in `dist/`. If you run one of these, read its note.
+
+**astis-exec 0.2.0**
+
+- For every value it opens, it writes the first 12 hex digits of the value's SHA-256
+  and the value's length to standard error:
+  `[astis-exec] unsealed <NAME> (sha256=<12 hex digits>, <length> bytes)`. Upgrade to
+  astis-exec 0.4.0, which logs, for each value it opens, only the variable name and
+  the envelope format. Treat
+  pod logs collected while 0.2.0 was running as sensitive: whoever holds them can test
+  guesses of a short or guessable value, such as a PIN or a dictionary word, against
+  the hash prefix and the length. For a long random value the prefix is of no
+  practical help.
+- It reads only `ASTIS:v2` envelopes. An `ASTIS:v3` value, which astis-cli 0.7.0
+  writes by default, is passed to the application unchanged and without an error, so
+  the application receives the sealed string instead of the secret. Upgrade to
+  astis-exec 0.4.0, or seal values for 0.2.0 with
+  `astis-cli encrypt --envelope-format v2`.
+
+**astis-cli 0.6.1**
+
+- `--pin-fingerprint` compares the pin with the fingerprint string the server
+  reports; it does not check the key the value is then sealed to. astis-cli 0.7.0
+  computes the fingerprint of that key itself (the hex SHA-256 of the raw X25519
+  public key) and compares it with the pin. If you rely on the pin, use 0.7.0.
+
 ## Direct download
 
 ```
