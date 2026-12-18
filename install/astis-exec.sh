@@ -22,10 +22,15 @@ MIN_VERSION="0.4.0"
 # "<product> <version>". astis-mcpd 0.1.0 has no --version flag, so its installer says no.
 CHECK_VERSION="yes"
 REPO="astis-io/releases"
-# ASTIS_RELEASES_URL changes where the manifest and the key file are read from (for
-# example a local copy of this repository, for testing); asset URLs are taken from the
-# manifest as written. It does not change which key must have signed: that
-# fingerprint is fixed below.
+# ASTIS_RELEASES_URL replaces the base URL of the manifest and the key file (default:
+# this repository on raw.githubusercontent.com). A local copy can be given as
+# file:///path/to/releases; its manifests still name the GitHub asset URLs unless
+# you edit them. The manifest found there chooses the version and the asset URLs.
+# The checks below still apply: the key file must hold only the pinned release
+# signing key, and the build must be signed by it, be named for that version, be no
+# lower than MIN_VERSION and, where CHECK_VERSION is yes, report that version. Such
+# a copy can still withhold a newer release or offer any signed build from
+# MIN_VERSION up: point it only at a copy you trust.
 RAW="${ASTIS_RELEASES_URL:-https://raw.githubusercontent.com/${REPO}/main}"
 MANIFEST_URL="${RAW}/manifests/${PRODUCT}/latest.json"
 PUBKEY_URL="${RAW}/astis-signing.asc"
