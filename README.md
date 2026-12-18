@@ -16,8 +16,10 @@ Licensing: [LICENSE](LICENSE).
 > Binaries live in **`dist/<product>/v<version>/`** and are served directly over
 > `raw.githubusercontent.com` (the install scripts and docs download from there).
 > The machine-readable source of truth for "what exists right now" is
-> `manifests/<product>/latest.json`. Each binary ships a `.sha256`; integrity is
-> pinned in the manifest regardless of the (mutable) `main` URL.
+> `manifests/<product>/latest.json`; it lists each asset's URL and SHA-256, but it
+> is not signed. Each binary ships a `.sha256` and a detached PGP signature
+> (`.asc`). `./verify.sh` accepts a file only if its signature is good and made by
+> the ASTIS signing key `1F1101A1778EEDFECF22C9A7B4615113F3C05CDB`.
 
 ## Products & platform coverage
 
