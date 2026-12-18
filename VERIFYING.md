@@ -123,15 +123,21 @@ created         2026-06-24
 expires         2031-06-23
 ```
 
-The private key lives in CVS under a per-org PIN-gated KEK (3-party split: admin
-PIN + ASTIS server factor + platform key) — ASTIS cannot use it alone.
+The private key is held by the ASTIS key service (CryptoVault Service). It is not
+on a build machine and not in this repository, which holds only the public key,
+`astis-signing.asc`. Releases are signed through the same `POST /v1/sign` API that
+customers use, and only the SHA-256 digest of each file is sent. Every signature
+carries audit ids (see [Notations](#notations-in-each-signature)), and
+`dist/SIGNATURES.json` lists the audit event id of each artifact.
 
 **Expiry and rotation.** The release signing key expires on 2031-06-23. A new
-release signing key will be announced in this repository before then. Signatures
-made with this key do not stay valid after that date: `verify.sh` and the
-installers accept only the one fingerprint pinned in them, and once the key has
-expired gpg reports `EXPKEYSIG` instead of `GOODSIG` for every signature made with
-it, earlier releases included, so those checks fail.
+release signing key will be announced in this repository before then, as any change
+of key is: a new `astis-signing.asc`, the new fingerprint in `verify.sh`, the
+installers and this file, and an entry in `CHANGELOG.md`. `verify.sh` and the
+installers accept only the fingerprint pinned in them, so for them a new key takes
+effect only through such a change here. Signatures made with this key do not stay
+valid after it expires: gpg then reports `EXPKEYSIG` instead of `GOODSIG` for every
+signature made with it, earlier releases included, so those checks fail.
 
 ## Notations in each signature
 
