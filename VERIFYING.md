@@ -12,7 +12,7 @@ use** (`POST /v1/sign`). We eat our own dog food: the signer never sees the file
 Each asset ships a `<asset>.sha256` next to it:
 
 ```sh
-echo "$(cat astis-cli-0.6.1-darwin-arm64.tar.gz.sha256)  astis-cli-0.6.1-darwin-arm64.tar.gz" | sha256sum -c
+echo "$(cat astis-cli-0.7.0-darwin-arm64.tar.gz.sha256)  astis-cli-0.7.0-darwin-arm64.tar.gz" | sha256sum -c
 ```
 
 ## 2. Signature (PGP, hash-first / zero-knowledge)
@@ -24,7 +24,7 @@ hash-first property every customer gets: the document never crosses the ASTIS ed
 A direct consequence: the signature is over the digest, so the **conventional**
 
 ```sh
-gpg --verify astis-cli-0.6.1-darwin-arm64.tar.gz.asc astis-cli-0.6.1-darwin-arm64.tar.gz   # ❌ BAD
+gpg --verify astis-cli-0.7.0-darwin-arm64.tar.gz.asc astis-cli-0.7.0-darwin-arm64.tar.gz   # ❌ BAD
 ```
 
 does **not** work — `gpg` would hash the whole file, but the signature is over the
@@ -70,7 +70,7 @@ Or use the helper, which does steps 1–4 for you and prints `OK: …` only if t
 pass:
 
 ```sh
-./verify.sh dist/astis-cli/v0.6.1/astis-cli-0.6.1-darwin-arm64.tar.gz
+./verify.sh dist/astis-cli/v0.7.0/astis-cli-0.7.0-darwin-arm64.tar.gz
 ```
 
 ## 3. Verify over HTTP (no gpg, no account)
@@ -80,11 +80,11 @@ yourself; the endpoint needs no API key. ASTIS resolves the signer certificate
 from the signature itself, so you don't even supply a key:
 
 ```sh
-HASH=$(openssl dgst -sha256 -binary astis-cli-0.6.1-darwin-arm64.tar.gz | base64)
+HASH=$(openssl dgst -sha256 -binary astis-cli-0.7.0-darwin-arm64.tar.gz | base64)
 
 curl -sS https://api.astis.io/public/v1/verify \
   -H 'Content-Type: application/json' \
-  --data "$(jq -n --arg h "$HASH" --rawfile s astis-cli-0.6.1-darwin-arm64.tar.gz.asc \
+  --data "$(jq -n --arg h "$HASH" --rawfile s astis-cli-0.7.0-darwin-arm64.tar.gz.asc \
             '{hash_b64:$h, signature_pgp:$s}')"
 # → {"valid": true, "signerFingerprint": "…", "keyRevoked": false, "keyExpired": false}
 ```

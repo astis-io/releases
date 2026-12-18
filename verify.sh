@@ -13,7 +13,7 @@
 # Your own keyring is neither read nor changed.
 #
 #   usage:  ./verify.sh <artifact>          # expects <artifact>.asc beside it
-#   e.g.    ./verify.sh dist/astis-exec/v0.2.0/astis-exec-0.2.0-linux-amd64.tar.gz
+#   e.g.    ./verify.sh dist/astis-exec/v0.4.0/astis-exec-0.4.0-linux-amd64.tar.gz
 #
 # Exit status: 0 verified; 1 not verified; 2 usage or missing file; 3 missing tool.
 set -eu

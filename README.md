@@ -9,7 +9,7 @@ Licensing: [LICENSE](LICENSE).
 
 | Tool | What it is for | Product page |
 |---|---|---|
-| **astis-cli** | Seal/encrypt CLI; seals secrets on your machine for [ASTIS Workload Secrets](https://astis.io/workload-secrets) (0.6.1 writes `ASTIS:v2` envelopes) | <https://astis.io/workload-secrets/quickstart> |
+| **astis-cli** | Seal/encrypt CLI; seals secrets on your machine for [ASTIS Workload Secrets](https://astis.io/workload-secrets) (0.7.0 writes `ASTIS:v3` by default and `ASTIS:v2` with `--envelope-format v2`; see [which clients read which](#which-clients-read-astisv3-and-which-need-astisv2)) | <https://astis.io/workload-secrets/quickstart> |
 | **astis-exec** | Pod-side unsealer: decrypts sealed environment values in the pod's RAM, then runs your unmodified app | <https://astis.io/workload-secrets> |
 | **astis-mcpd** | Self-hosted runtime of [ASTIS MCP](https://astis.io/mcp) for agent crypto operations in your own infrastructure | <https://astis.io/mcp> |
 
@@ -102,9 +102,9 @@ Earlier builds stay in `dist/`. If you run one of these, read its note.
 ```
 https://raw.githubusercontent.com/astis-io/releases/main/dist/<product>/v<version>/<product>-<version>-<os>-<arch>.<ext>
 # e.g.
-https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-darwin-arm64.tar.gz
+https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-darwin-arm64.tar.gz
 # checksum next to it:
-https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-darwin-arm64.tar.gz.sha256
+https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-darwin-arm64.tar.gz.sha256
 ```
 
 ## Latest version (for docs / scripts)
@@ -135,12 +135,26 @@ hash-only signing that [ASTIS Sign & Verify](https://astis.io/signing) offers; a
 check the result with `gpg`, without an ASTIS account. Step by step:
 [VERIFYING.md](VERIFYING.md).
 
-### Which astis-exec reads `ASTIS:v3` envelopes and sends the pod proof?
+### Which clients read `ASTIS:v3`, and which need `ASTIS:v2`?
 
-astis-exec 0.2.0, the build in this repository, reads `ASTIS:v2` and sends the projected
-service-account token. Reading `ASTIS:v3` and the pod proof (a TokenRequest token bound to
-the pod, which an organization on ASTIS HYOK CVS checks) come with astis-exec 0.4.0, whose
-source is in [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk/tree/main/sdks/go/cmd/astis-exec).
+astis-cli 0.7.0 writes `ASTIS:v3` by default. A v3 envelope is bound to the cluster,
+namespace and service account, so the key service opens it only for that workload.
+
+| Client | Reads |
+|---|---|
+| astis-exec 0.4.0 and later | `ASTIS:v3` and `ASTIS:v2` |
+| Go SDK | `ASTIS:v3` and `ASTIS:v2` |
+| Python, Node.js and Java SDKs; Spring Boot starter | `ASTIS:v2` only |
+| astis-exec 0.2.0 | `ASTIS:v2` only; see [Security notes](#security-notes-for-earlier-versions) |
+
+For a client that reads only `ASTIS:v2`, seal with
+`astis-cli encrypt --envelope-format v2`.
+
+astis-exec 0.4.0 also presents a pod-bound token (TokenRequest) as the pod proof, which an
+organization on ASTIS HYOK CVS checks, where 0.2.0 sends the projected service-account
+token. It refuses an envelope format it does not know before starting the application,
+and logs nothing derived from a secret. Its source is in
+[astis-io/astis-sdk](https://github.com/astis-io/astis-sdk/tree/main/sdks/go/cmd/astis-exec).
 `manifests/astis-exec/latest.json` always names the current build.
 
 ### Where is the source?

@@ -4,7 +4,28 @@ All ASTIS binary releases. Every artifact ships a SHA-256 checksum (`.sha256`)
 and a detached PGP signature (`.asc`); the manifest (`dist/SIGNATURES.json`) is
 itself signed. See [VERIFYING.md](VERIFYING.md) to verify.
 
-## 2026-12-18 — security notes for earlier versions
+## 2026-12-18 — astis-cli 0.7.0, astis-exec 0.4.0
+
+- **astis-cli 0.7.0** — seal/encrypt CLI · linux/darwin × amd64/arm64, windows × amd64
+  - Writes `ASTIS:v3` envelopes by default, bound to the cluster, namespace and
+    service account; `--envelope-format v2` writes `ASTIS:v2` for clients that read
+    only v2 (Python, Node.js and Java SDKs, Spring Boot starter, astis-exec 0.2.0).
+  - `--pin-fingerprint` checks the SHA-256 of the key actually used; 0.6.1 compared
+    the fingerprint string the server reported.
+- **astis-exec 0.4.0** — pod-side workload unsealer · linux/darwin × amd64/arm64 (Unix-only)
+  - Reads `ASTIS:v3` and `ASTIS:v2`.
+  - Presents a pod-bound token (TokenRequest) as the pod proof.
+  - Refuses an envelope format it does not know before starting the application.
+  - Logs nothing derived from a secret: for each value it opens, only the variable
+    name and the envelope format.
+- astis-cli 0.6.1 and astis-exec 0.2.0 remain available under `dist/`.
+- **Installers and `verify.sh`.** Both accept only a signature over the file's
+  SHA-256 digest made by the pinned release signing key. The installers also refuse
+  a version below the minimum written into each installer, an asset that is not
+  named for the manifest version, a file whose SHA-256 differs from the manifest, and
+  (astis-cli, astis-exec) a binary whose `--version` does not report that version.
+
+### Security notes for earlier versions
 
 - **astis-exec 0.2.0** writes to standard error, for every value it opens, the first
   12 hex digits of the value's SHA-256 and its length. Upgrade to astis-exec 0.4.0,
