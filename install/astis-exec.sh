@@ -2,16 +2,21 @@
 # ASTIS installer — astis-exec
 # Usage:  curl -fsSL https://raw.githubusercontent.com/astis-io/releases/main/install/astis-exec.sh | sh
 #
-# Detects OS/arch, reads the signed manifest, downloads the matching asset,
+# Detects OS/arch, reads the manifest (version and asset URL; the manifest is not
+# signed), downloads the matching asset,
 # verifies sha256 + PGP signature, installs to a bin dir. Fail-closed:
 # refuses to install if the target isn't published yet, if gpg/openssl are
-# missing, if the .asc is absent, or if the signing-key fingerprint or the
-# signature itself does not verify. Signature verification is MANDATORY.
+# missing, if the .asc is absent, or unless the signature is good and made by the
+# ASTIS signing key pinned below. Signature verification is MANDATORY.
 set -eu
 
 PRODUCT="astis-exec"
 REPO="astis-io/releases"
-RAW="https://raw.githubusercontent.com/${REPO}/main"
+# ASTIS_RELEASES_URL changes where the manifest and the key file are read from (for
+# example a local copy of this repository, for testing); asset URLs are taken from the
+# manifest as written. It does not change which key must have signed: that
+# fingerprint is fixed below.
+RAW="${ASTIS_RELEASES_URL:-https://raw.githubusercontent.com/${REPO}/main}"
 MANIFEST_URL="${RAW}/manifests/${PRODUCT}/latest.json"
 PUBKEY_URL="${RAW}/astis-signing.asc"
 BIN_DIR="${ASTIS_BIN_DIR:-/usr/local/bin}"
@@ -90,11 +95,25 @@ EXPECTED_FP="1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
 curl -fsSL "${URL}.asc" -o "$file.asc" || die "no signature (.asc) for this asset — refusing to install"
 curl -fsSL "$PUBKEY_URL" -o "$tmp/astis-signing.asc" || die "cannot fetch signing key"
 GNUPGHOME="$tmp/gnupg"; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"; export GNUPGHOME
-gpg --quiet --import "$tmp/astis-signing.asc" 2>/dev/null || die "cannot import signing key"
-got_fp=$(gpg --with-colons --fingerprint 2>/dev/null | awk -F: '/^fpr:/{print $10; exit}')
-[ "$got_fp" = "$EXPECTED_FP" ] || die "signing key fingerprint mismatch (got ${got_fp:-none}, expected $EXPECTED_FP) — refusing"
-openssl dgst -sha256 -binary "$file" | gpg --quiet --verify "$file.asc" - 2>/dev/null \
-  || die "SIGNATURE verification FAILED — refusing to install"
+gpg --batch --quiet --import "$tmp/astis-signing.asc" 2>/dev/null || die "cannot import signing key"
+# The key file must hold exactly one primary key, the pinned one.
+primaries=$(gpg --batch --with-colons --fingerprint 2>/dev/null \
+  | awk -F: '$1 == "pub" { want = 1; next } $1 == "fpr" && want { print $10; want = 0 }')
+[ "$primaries" = "$EXPECTED_FP" ] \
+  || die "signing key file is not the ASTIS key alone (primary key(s): $(echo $primaries); expected $EXPECTED_FP) — refusing"
+# Exactly one good signature, none bad or unverifiable, and VALIDSIG names the pinned
+# primary key (last field; the first one is the signing subkey).
+rc=0
+status=$(openssl dgst -sha256 -binary "$file" \
+  | gpg --batch --status-fd 1 --verify "$file.asc" - 2>/dev/null) || rc=$?
+n_good=$(printf '%s\n' "$status" | grep -c '^\[GNUPG:\] GOODSIG ' || true)
+n_valid=$(printf '%s\n' "$status" | grep -c '^\[GNUPG:\] VALIDSIG ' || true)
+n_bad=$(printf '%s\n' "$status" \
+  | grep -c -E '^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|NO_PUBKEY) ' || true)
+signer=$(printf '%s\n' "$status" | awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }')
+[ "$rc" -eq 0 ] && [ "$n_good" -eq 1 ] && [ "$n_valid" -eq 1 ] && [ "$n_bad" -eq 0 ] \
+  && [ "$signer" = "$EXPECTED_FP" ] \
+  || die "SIGNATURE verification FAILED (not a good signature by $EXPECTED_FP) — refusing to install"
 say "✓ signature ok (PGP $EXPECTED_FP)"
 
 # ── unpack + install ────────────────────────────────────────────────

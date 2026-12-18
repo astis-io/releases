@@ -6,7 +6,9 @@
 #
 # Checks, in order:
 #   1. every artifact's sha256 == its .sha256 sidecar
-#   2. every .asc verifies against the pinned ASTIS signing key (hash-first)
+#   2. every .asc is a good signature by the pinned ASTIS signing key (hash-first):
+#      the key file must hold exactly that one primary key, and each signature's
+#      VALIDSIG must name it
 #   3. dist/SIGNATURES.json is valid JSON and its count == number of .asc files
 #   4. sh -n every install/*.sh
 #   5. (RAW_SMOKE=1 only) one artifact + its .sha256 return HTTP 200 from raw.githubusercontent
@@ -68,14 +70,24 @@ GNUPGHOME="$WORK/gnupg"
 mkdir -p "$GNUPGHOME"
 chmod 700 "$GNUPGHOME"
 export GNUPGHOME
-if gpg --quiet --import "$PUBKEY" 2>/dev/null; then
-  got_fp=$(gpg --with-colons --fingerprint 2>/dev/null | awk -F: '/^fpr:/{print $10; exit}')
-  if [ "$got_fp" != "$EXPECTED_FP" ]; then
-    note_fail "imported key fingerprint mismatch (got ${got_fp:-none}, expected $EXPECTED_FP)"
+if gpg --batch --quiet --import "$PUBKEY" 2>/dev/null; then
+  primaries=$(gpg --batch --with-colons --fingerprint 2>/dev/null \
+    | awk -F: '$1 == "pub" { want = 1; next } $1 == "fpr" && want { print $10; want = 0 }')
+  if [ "$primaries" != "$EXPECTED_FP" ]; then
+    note_fail "$PUBKEY must hold exactly the pinned key (primary key(s): $(echo $primaries); expected $EXPECTED_FP)"
   fi
 else
   note_fail "cannot import signing key $PUBKEY"
 fi
+# good_sig_by_pin <gpg exit> <status lines>: exactly one good signature, none bad or
+# unverifiable, and VALIDSIG names the pinned primary key (last field).
+good_sig_by_pin() {
+  [ "$1" -eq 0 ] || return 1
+  [ "$(printf '%s\n' "$2" | grep -c '^\[GNUPG:\] GOODSIG ' || true)" -eq 1 ] || return 1
+  [ "$(printf '%s\n' "$2" | grep -c '^\[GNUPG:\] VALIDSIG ' || true)" -eq 1 ] || return 1
+  [ "$(printf '%s\n' "$2" | grep -c -E '^\[GNUPG:\] (BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|NO_PUBKEY) ' || true)" -eq 0 ] || return 1
+  [ "$(printf '%s\n' "$2" | awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { print $NF }')" = "$EXPECTED_FP" ]
+}
 n_asc=0
 n_ok=0
 while IFS= read -r asc; do
@@ -83,10 +95,13 @@ while IFS= read -r asc; do
   n_asc=$((n_asc + 1))
   artifact="${asc%.asc}"
   [ -f "$artifact" ] || { note_fail "missing artifact for $asc"; continue; }
-  if openssl dgst -sha256 -binary "$artifact" | gpg --quiet --verify "$asc" - 2>/dev/null; then
+  rc=0
+  status=$(openssl dgst -sha256 -binary "$artifact" \
+    | gpg --batch --status-fd 1 --verify "$asc" - 2>/dev/null) || rc=$?
+  if good_sig_by_pin "$rc" "$status"; then
     n_ok=$((n_ok + 1))
   else
-    note_fail "signature verify FAILED: ${asc#dist/}"
+    note_fail "not a good signature by $EXPECTED_FP: ${asc#dist/}"
   fi
 done < "$WORK/asc.list"
 printf '   %s/%s signature(s) verified\n' "$n_ok" "$n_asc"
