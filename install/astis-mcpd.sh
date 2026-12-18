@@ -108,7 +108,18 @@ say "found ${PRODUCT} ${VERSION} for ${OS}-${ARCH}"
 
 # ── download + verify ───────────────────────────────────────────────
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/astis.XXXXXX") || die "cannot create a temporary directory"
-trap 'rm -rf "$tmp"' EXIT
+# On exit, stop the version check if it is still running and the gpg helpers
+# (gpg-agent, keyboxd, ...) started for the temporary keyring, then delete it. Only
+# that keyring is named: your own gpg is left alone.
+cleanup() {
+  if [ -n "${vpid:-}" ]; then kill "$vpid" 2>/dev/null || true; fi
+  if [ -d "$tmp/gnupg" ] && command -v gpgconf >/dev/null 2>&1; then
+    gpgconf --homedir "$tmp/gnupg" --kill all >/dev/null 2>&1 || true
+  fi
+  rm -rf "$tmp" || true
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 file="$tmp/$NAME"
 say "downloading…"
 curl -fsSL "$URL"          -o "$file"        || die "download failed"
@@ -176,6 +187,7 @@ if [ "$CHECK_VERSION" = "yes" ]; then
   done
   vrc=0
   wait "$vpid" || vrc=$?
+  vpid=
   [ "$vrc" -eq 0 ] || die "cannot run the unpacked binary to confirm its version (exit $vrc); if the temporary directory is mounted noexec, set TMPDIR to one that is not — refusing"
   reported=$(head -n 1 "$tmp/version.out" | tr -d '\r')
   [ "$reported" = "$PRODUCT $VERSION" ] \
