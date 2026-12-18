@@ -2,15 +2,25 @@
 # ASTIS installer — astis-cli
 # Usage:  curl -fsSL https://raw.githubusercontent.com/astis-io/releases/main/install/astis-cli.sh | sh
 #
-# Detects OS/arch, reads the manifest (version and asset URL; the manifest is not
-# signed), downloads the matching asset,
-# verifies sha256 + PGP signature, installs to a bin dir. Fail-closed:
-# refuses to install if the target isn't published yet, if gpg/openssl are
-# missing, if the .asc is absent, or unless the signature is good and made by the
-# ASTIS signing key pinned below. Signature verification is MANDATORY.
+# Detects OS/arch, reads the manifest (version, asset URL and SHA-256; the manifest is
+# not signed), downloads the matching asset and installs it to a bin dir. Fail-closed:
+# it refuses to install unless
+#   - the manifest version is at least MIN_VERSION below, and the asset is named
+#     <product>-<version>-<os>-<arch>.tar.gz for that version;
+#   - the SHA-256 of the downloaded file equals the one in the manifest and in the
+#     .sha256 file next to it;
+#   - the detached PGP signature over that SHA-256 digest is good and made by the
+#     release signing key pinned below (gpg and openssl are required);
+#   - the unpacked binary, run with --version, reports that same version.
 set -eu
 
 PRODUCT="astis-cli"
+# Lowest version this installer accepts, whatever the manifest says. Raised at each
+# release, so that a manifest cannot steer the installer to an older signed build.
+MIN_VERSION="0.7.0"
+# yes: run the unpacked binary with --version and refuse unless it prints
+# "<product> <version>". astis-mcpd 0.1.0 has no --version flag, so its installer says no.
+CHECK_VERSION="yes"
 REPO="astis-io/releases"
 # ASTIS_RELEASES_URL changes where the manifest and the key file are read from (for
 # example a local copy of this repository, for testing); asset URLs are taken from the
@@ -24,6 +34,18 @@ BIN_DIR="${ASTIS_BIN_DIR:-/usr/local/bin}"
 say()  { printf '%s\n' "[$PRODUCT] $*"; }
 die()  { printf '%s\n' "[$PRODUCT] ERROR: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing required tool: $1"; }
+
+# version_lt A B: true if version A is lower than version B (both X.Y.Z, decimal).
+version_lt() {
+  va=$1; vb=$2
+  for _ in 1 2 3; do
+    xa=${va%%.*}; xb=${vb%%.*}
+    [ "$xa" -lt "$xb" ] && return 0
+    [ "$xa" -gt "$xb" ] && return 1
+    va=${va#*.}; vb=${vb#*.}
+  done
+  return 1
+}
 
 need curl
 
@@ -50,41 +72,56 @@ jget() { printf '%s' "$manifest" | sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"
 
 VERSION=$(jget version)
 [ -z "${VERSION:-}" ] && die "manifest missing version"
+printf '%s\n' "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' \
+  || die "manifest version '$VERSION' is not of the form X.Y.Z — refusing"
 if [ "$VERSION" = "0.0.0" ]; then
   die "no published release of ${PRODUCT} yet (manifest version 0.0.0). Watch ${RAW%/main} for the first release."
 fi
+if version_lt "$VERSION" "$MIN_VERSION"; then
+  die "the manifest offers ${PRODUCT} ${VERSION}, older than ${MIN_VERSION}, the lowest version this installer accepts — refusing"
+fi
 
-# locate asset url for this OS/ARCH using jq if available, else grep the assets block
+# locate the asset (url, sha256) for this OS/ARCH using jq if available, else grep the assets block
 if command -v jq >/dev/null 2>&1; then
   URL=$(printf '%s' "$manifest" | jq -r --arg o "$OS" --arg a "$ARCH" \
-        '.assets[] | select(.os==$o and .arch==$a) | .url' | head -1)
+        '[.assets[] | select(.os==$o and .arch==$a)][0].url // empty') || die "cannot parse manifest"
+  SHA256=$(printf '%s' "$manifest" | jq -r --arg o "$OS" --arg a "$ARCH" \
+        '[.assets[] | select(.os==$o and .arch==$a)][0].sha256 // empty') || die "cannot parse manifest"
   AVAIL=$(printf '%s' "$manifest" | jq -r '.assets[] | "\(.os)-\(.arch)"' | paste -sd, -)
 else
-  # best-effort without jq: pull the url whose neighbours match os+arch
-  URL=$(printf '%s' "$manifest" | tr -d ' \n' | grep -oE "\\{[^{}]*\"os\":\"$OS\"[^{}]*\"arch\":\"$ARCH\"[^{}]*\}" \
-        | grep -oE '"url":"[^"]*"' | head -1 | sed 's/.*"url":"//;s/"//')
+  # best-effort without jq: take the first asset object whose os+arch match
+  asset=$(printf '%s' "$manifest" | tr -d ' \n' | grep -oE "\\{[^{}]*\"os\":\"$OS\"[^{}]*\"arch\":\"$ARCH\"[^{}]*\}" | head -1)
+  URL=$(printf '%s' "$asset" | grep -oE '"url":"[^"]*"' | head -1 | sed 's/.*"url":"//;s/"//')
+  SHA256=$(printf '%s' "$asset" | grep -oE '"sha256":"[^"]*"' | head -1 | sed 's/.*"sha256":"//;s/"//')
   AVAIL=$(printf '%s' "$manifest" | tr -d ' \n' | grep -oE '"os":"[^"]*","arch":"[^"]*"' | sed 's/"os":"//;s/","arch":"/-/;s/"//' | paste -sd, -)
 fi
 
 if [ -z "${URL:-}" ]; then
   die "no ${PRODUCT} build for ${OS}-${ARCH} yet. Available now: ${AVAIL:-none}. (track roadmap in the manifest 'planned' list)"
 fi
+NAME="${PRODUCT}-${VERSION}-${OS}-${ARCH}.tar.gz"
+[ "$(basename "$URL")" = "$NAME" ] \
+  || die "the manifest names ${PRODUCT} ${VERSION} but its asset is '$(basename "$URL")', not '$NAME' — refusing"
+printf '%s\n' "${SHA256:-}" | grep -Eq '^[0-9a-f]{64}$' \
+  || die "the manifest has no valid sha256 for ${NAME} — refusing"
 say "found ${PRODUCT} ${VERSION} for ${OS}-${ARCH}"
 
 # ── download + verify ───────────────────────────────────────────────
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/astis.XXXXXX") || die "cannot create a temporary directory"
 trap 'rm -rf "$tmp"' EXIT
-file="$tmp/$(basename "$URL")"
+file="$tmp/$NAME"
 say "downloading…"
 curl -fsSL "$URL"          -o "$file"        || die "download failed"
 curl -fsSL "${URL}.sha256" -o "$file.sha256" || die "checksum download failed"
 
-# sha256
-expected=$(cut -d' ' -f1 < "$file.sha256")
+# sha256: must equal the manifest entry and the .sha256 file
 if command -v sha256sum >/dev/null 2>&1; then actual=$(sha256sum "$file" | cut -d' ' -f1)
 else actual=$(shasum -a 256 "$file" | cut -d' ' -f1); fi
+[ "$actual" = "$SHA256" ] \
+  || die "SHA-256 of the download ($actual) is not the one in the manifest ($SHA256) — refusing"
+expected=$(cut -d' ' -f1 < "$file.sha256")
 [ "$expected" = "$actual" ] || die "checksum MISMATCH (expected $expected, got $actual) — aborting"
-say "✓ checksum ok"
+say "✓ SHA-256 matches the manifest and the .sha256 file"
 
 # signature (PGP, hash-first) — MANDATORY, fail-closed
 # ASTIS signs the SHA-256 digest, never the file (zero-knowledge): hash locally,
@@ -116,18 +153,39 @@ signer=$(printf '%s\n' "$status" | awk '$1 == "[GNUPG:]" && $2 == "VALIDSIG" { p
   || die "SIGNATURE verification FAILED (not a good signature by $EXPECTED_FP) — refusing to install"
 say "✓ signature ok (PGP $EXPECTED_FP)"
 
-# ── unpack + install ────────────────────────────────────────────────
-case "$file" in
-  *.tar.gz|*.tgz) tar -xzf "$file" -C "$tmp" ;;
-  *.zip)          (cd "$tmp" && unzip -q "$file") ;;
-  *) die "unknown archive type: $file";;
-esac
+# ── unpack + confirm the version + install ──────────────────────────
+tar -xzf "$file" -C "$tmp" || die "cannot unpack $NAME"
 binpath=$(find "$tmp" -type f -name "$PRODUCT" -perm -u+x 2>/dev/null | head -1)
 [ -z "$binpath" ] && binpath=$(find "$tmp" -type f -name "$PRODUCT" | head -1)
 [ -z "$binpath" ] && die "binary '$PRODUCT' not found in archive"
 
+if [ "$CHECK_VERSION" = "yes" ]; then
+  # Run the unpacked binary before installing it; give it at most 20 seconds. A
+  # background command already reads /dev/null; an explicit "</dev/null" here would
+  # break bash 3.2 when this script is itself read from standard input.
+  "$binpath" --version >"$tmp/version.out" 2>/dev/null &
+  vpid=$!
+  n=0
+  while kill -0 "$vpid" 2>/dev/null; do
+    n=$((n + 1))
+    if [ "$n" -gt 20 ]; then
+      kill "$vpid" 2>/dev/null || true
+      die "'$PRODUCT --version' did not finish within 20 seconds — refusing"
+    fi
+    sleep 1
+  done
+  vrc=0
+  wait "$vpid" || vrc=$?
+  [ "$vrc" -eq 0 ] || die "cannot run the unpacked binary to confirm its version (exit $vrc); if the temporary directory is mounted noexec, set TMPDIR to one that is not — refusing"
+  reported=$(head -n 1 "$tmp/version.out" | tr -d '\r')
+  [ "$reported" = "$PRODUCT $VERSION" ] \
+    || die "the unpacked binary reports '$reported', not '$PRODUCT $VERSION' — refusing"
+  installed=$reported
+else
+  installed="$PRODUCT $VERSION (version as named by the manifest; this build cannot report its own)"
+fi
+
 if [ -w "$BIN_DIR" ]; then install -m 0755 "$binpath" "$BIN_DIR/$PRODUCT"
 else say "need sudo to write $BIN_DIR"; sudo install -m 0755 "$binpath" "$BIN_DIR/$PRODUCT"; fi
 
-say "✓ installed $PRODUCT $VERSION → $BIN_DIR/$PRODUCT"
-"$BIN_DIR/$PRODUCT" --version 2>/dev/null || true
+say "✓ installed $installed → $BIN_DIR/$PRODUCT"

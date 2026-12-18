@@ -41,10 +41,19 @@ Windows build is neither possible nor needed. Use astis-cli on Windows for seali
 
 ## Install (one-liners)
 
-Each installer detects your OS/arch, downloads the matching asset, and **fails
-closed** — it verifies the sha256 and the PGP signature (pinned to the ASTIS
-signing key) and refuses to install if either check fails or if `gpg`/`openssl`
-are missing.
+Each installer detects your OS/arch, reads `manifests/<product>/latest.json`,
+downloads the matching asset, and **fails closed**. It installs only if all of
+these hold:
+
+- the manifest names a version no lower than the minimum written into the
+  installer, and the asset is named `<product>-<version>-<os>-<arch>.tar.gz` for
+  that version;
+- the SHA-256 of the downloaded file equals the one in the manifest and in the
+  `.sha256` file;
+- the detached PGP signature over that SHA-256 digest is good and made by the
+  pinned release signing key (`gpg` and `openssl` are required);
+- the unpacked binary, run with `--version`, reports that same version. astis-mcpd
+  0.1.0 cannot report its version, so its installer skips this last check.
 
 ```sh
 # astis-cli — seal/encrypt CLI:

@@ -11,7 +11,10 @@
 #      VALIDSIG must name it
 #   3. dist/SIGNATURES.json is valid JSON and its count == number of .asc files
 #   4. sh -n every install/*.sh
-#   5. (RAW_SMOKE=1 only) one artifact + its .sha256 return HTTP 200 from raw.githubusercontent
+#   5. each installer's MIN_VERSION is not above the version its manifest names, and
+#      every manifest asset is dist/<product>/v<version>/<product>-<version>-<os>-<arch>.<ext>
+#      in this repository, with its .sha256 and .asc, and the SHA-256 the manifest gives
+#   6. (RAW_SMOKE=1 only) one artifact + its .sha256 return HTTP 200 from raw.githubusercontent
 #
 # Exits non-zero on the first category that fails (errors are collected within a
 # category so you see all of them). ASTIS signs the SHA-256 digest, never the
@@ -148,9 +151,70 @@ for sh in install/*.sh; do
 done
 printf '   %s installer(s) parsed\n' "$n_inst"
 
-# ── 5. raw smoke (opt-in, post-publish) ─────────────────────────────
+# ── 5. installer floors and manifest assets ─────────────────────────
+printf '== 5. installer floors and manifest assets ==\n'
+# version_lt A B: true if version A is lower than version B (both X.Y.Z, decimal).
+version_lt() {
+  va=$1; vb=$2
+  for _ in 1 2 3; do
+    xa=${va%%.*}; xb=${vb%%.*}
+    [ "$xa" -lt "$xb" ] && return 0
+    [ "$xa" -gt "$xb" ] && return 1
+    va=${va#*.}; vb=${vb#*.}
+  done
+  return 1
+}
+is_version() {
+  printf '%s\n' "$1" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$'
+}
+if ! command -v jq >/dev/null 2>&1; then
+  note_fail "jq is required for the installer and manifest checks"
+else
+  for sh in install/*.sh; do
+    [ -f "$sh" ] || continue
+    product=$(sed -n 's/^PRODUCT="\([^"]*\)"$/\1/p' "$sh")
+    floor=$(sed -n 's/^MIN_VERSION="\([^"]*\)"$/\1/p' "$sh")
+    m="manifests/$product/latest.json"
+    if [ -z "$product" ] || ! is_version "$floor"; then
+      note_fail "$sh: no PRODUCT, or no MIN_VERSION of the form X.Y.Z"; continue
+    fi
+    [ -f "$m" ] || { note_fail "$sh: manifest $m not found"; continue; }
+    version=$(jq -r '.version' "$m")
+    if ! is_version "$version"; then
+      note_fail "$m: version '$version' is not of the form X.Y.Z"
+    elif version_lt "$version" "$floor"; then
+      note_fail "$sh accepts only $product $floor or later, but $m names $version. Add the $product $floor artifacts, signatures and manifest before publishing; until then this installer refuses to install."
+    else
+      printf '   %s: floor %s, manifest %s\n' "$sh" "$floor" "$version"
+    fi
+  done
+  n_assets=0
+  for m in manifests/*/latest.json; do
+    [ -f "$m" ] || continue
+    product=$(jq -r '.product' "$m")
+    version=$(jq -r '.version' "$m")
+    if [ "$product" != "$(basename "$(dirname "$m")")" ]; then
+      note_fail "$m: product '$product' does not match its directory"; continue
+    fi
+    [ "$version" = "0.0.0" ] && continue
+    jq -r '.assets[] | "\(.os)|\(.arch)|\(.ext)|\(.url)|\(.sha256 // "")"' "$m" > "$WORK/assets.list"
+    while IFS='|' read -r os arch ext url sha; do
+      n_assets=$((n_assets + 1))
+      rel="dist/$product/v$version/$product-$version-$os-$arch.$ext"
+      [ "$url" = "$RAW/$rel" ] || note_fail "$m: asset URL $url is not $RAW/$rel"
+      if [ ! -f "$rel" ]; then
+        note_fail "$m: $rel is not in this repository"; continue
+      fi
+      { [ -f "$rel.sha256" ] && [ -f "$rel.asc" ]; } || note_fail "$m: $rel has no .sha256 or no .asc"
+      [ "$(sha256_of "$rel")" = "$sha" ] || note_fail "$m: SHA-256 of $rel is not the one in the manifest"
+    done < "$WORK/assets.list"
+  done
+  printf '   %s manifest asset(s) checked\n' "$n_assets"
+fi
+
+# ── 6. raw smoke (opt-in, post-publish) ─────────────────────────────
 if [ "${RAW_SMOKE:-0}" = "1" ]; then
-  printf '== 5. raw.githubusercontent smoke (post-publish) ==\n'
+  printf '== 6. raw.githubusercontent smoke (post-publish) ==\n'
   need curl
   one=$(find dist -name '*.tar.gz' | sort | head -1)
   if [ -z "$one" ]; then
@@ -167,7 +231,7 @@ if [ "${RAW_SMOKE:-0}" = "1" ]; then
     done
   fi
 else
-  printf '== 5. raw smoke == SKIPPED (set RAW_SMOKE=1 to run this post-publish check)\n'
+  printf '== 6. raw smoke == SKIPPED (set RAW_SMOKE=1 to run this post-publish check)\n'
 fi
 
 # ── summary ─────────────────────────────────────────────────────────
