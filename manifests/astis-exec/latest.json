@@ -1,37 +1,37 @@
 {
   "product": "astis-exec",
   "kind": "cli",
-  "version": "0.2.0",
-  "released": "2026-06-24",
+  "version": "0.4.0",
+  "released": "2026-12-18",
   "store_url": null,
   "assets": [
     {
       "os": "darwin",
       "arch": "amd64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-darwin-amd64.tar.gz",
-      "sha256": "d78766a4f29d794d3675975ef2781458e5e263215b9648a35bf5e026d7710fd0"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.4.0/astis-exec-0.4.0-darwin-amd64.tar.gz",
+      "sha256": "aa738d743b7634dfa06074712666306dc96420e1cbe760006ea1d2afbb3858fc"
     },
     {
       "os": "darwin",
       "arch": "arm64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-darwin-arm64.tar.gz",
-      "sha256": "d56b6aca135001b0f6efdc04a782133813bc047800bf04471b8968e4673a82d0"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.4.0/astis-exec-0.4.0-darwin-arm64.tar.gz",
+      "sha256": "4eebb4d566eff7ea98fcfafc8b777d751c981848eb4c1ecdc7e0fef2150f8500"
     },
     {
       "os": "linux",
       "arch": "amd64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-linux-amd64.tar.gz",
-      "sha256": "adf41dbfa6a9bd23d8f7aa044677a47821a7ee668842e04705f6d46d7291b0e3"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.4.0/astis-exec-0.4.0-linux-amd64.tar.gz",
+      "sha256": "2a802c041a2b8e3386633c1677bf0858998a8783e32ec374e98ad28f751ca48e"
     },
     {
       "os": "linux",
       "arch": "arm64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.2.0/astis-exec-0.2.0-linux-arm64.tar.gz",
-      "sha256": "f84176e3766d6223387fefcceb8ae9cedd722a523fbe38496f7d6ea35d032ad2"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-exec/v0.4.0/astis-exec-0.4.0-linux-arm64.tar.gz",
+      "sha256": "c99177aaf558960d6bb572b5549ebd9cf4339f7e61e59c1d616194e0d008f68f"
     }
   ],
   "planned": [],

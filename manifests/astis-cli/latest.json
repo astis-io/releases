@@ -1,44 +1,44 @@
 {
   "product": "astis-cli",
   "kind": "cli",
-  "version": "0.6.1",
-  "released": "2026-06-24",
+  "version": "0.7.0",
+  "released": "2026-12-18",
   "store_url": null,
   "assets": [
     {
       "os": "darwin",
       "arch": "amd64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-darwin-amd64.tar.gz",
-      "sha256": "46b7b7b547ff2c469eef34695133ab5d82fb5f270fc98ca13f84459c52c55a8c"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-darwin-amd64.tar.gz",
+      "sha256": "04496f33c54ffb4745ffeea168bc7d0225eff5cf576ff507bdcd14d4a55e5595"
     },
     {
       "os": "darwin",
       "arch": "arm64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-darwin-arm64.tar.gz",
-      "sha256": "0d646bcba545eca796f8b14bc114dc2984a363f4cf93c2adcf235f7a6bb4f376"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-darwin-arm64.tar.gz",
+      "sha256": "d8bdc9848d1f60f9bb1cd8a4069b332fb9eb143253e86dec599d86fd743619aa"
     },
     {
       "os": "linux",
       "arch": "amd64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-linux-amd64.tar.gz",
-      "sha256": "aae6686732e113b6aac03a1dbf1ee5018e51c790318ea4911badc1503057e8da"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-linux-amd64.tar.gz",
+      "sha256": "eadcc1e558d99bbea3dadd3223a62ad06e9e73a9f56fc80661b50cc275cedaff"
     },
     {
       "os": "linux",
       "arch": "arm64",
       "ext": "tar.gz",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-linux-arm64.tar.gz",
-      "sha256": "cc172a3ba378919bc6b4f1d4f9b3e8f3e3619bea5cb1557661b1b8a2658c9e71"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-linux-arm64.tar.gz",
+      "sha256": "a7b64a564f37a34e6124d6c10be179765a618402707db51769c1311fe1b158ed"
     },
     {
       "os": "windows",
       "arch": "amd64",
       "ext": "zip",
-      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.6.1/astis-cli-0.6.1-windows-amd64.zip",
-      "sha256": "581bfac691c758aa64c1831712a33a5887416b6021058f9ee83aa5e7638de083"
+      "url": "https://raw.githubusercontent.com/astis-io/releases/main/dist/astis-cli/v0.7.0/astis-cli-0.7.0-windows-amd64.zip",
+      "sha256": "788a3024aa0305c217b687ccda7be15b7f38e4371f151fa54d86b692f2eb8e01"
     }
   ],
   "planned": []
