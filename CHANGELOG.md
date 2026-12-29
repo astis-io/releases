@@ -5,6 +5,44 @@ and a detached PGP signature over that SHA-256 digest (`.asc`); the list of
 signatures (`dist/SIGNATURES.json`) is itself signed. See [VERIFYING.md](VERIFYING.md)
 to verify.
 
+## 2026-12-29 — astis-cli 0.8.0
+
+- **astis-cli 0.8.0** · linux/darwin × amd64/arm64, windows × amd64
+
+  New: signing and checking. ASTIS receives a SHA-256, a short statement about the
+  release, or the name and digest of an image you approve; your commits, files and
+  images stay with you.
+
+  - **Git commits and tags.** `git commit -S` and `git tag -s` are signed with the
+    Signing key of your organization, which stays in ASTIS. Set
+    `gpg.program astis-cli` once; `astis-cli git-help` has the steps.
+  - **A range of commits in a pipeline.** `astis-cli git-verify <from>..<to>` ends
+    with 0 only when every commit is good. No API key is needed.
+  - **Files.** `astis-cli file-sign <file>` writes `<file>.asc`;
+    `astis-cli file-verify <file> --signer <fingerprint>` checks it, without an API key. The signature
+    covers the content, not the name of the file.
+  - **Container images.** `astis-cli image-release` checks the commits and the base
+    images first, then puts the signatures beside the image in its registry, where
+    Kyverno looks for them. `image-approve` approves a base image, your own or somebody else's; `image-verify` asks ASTIS whether a release still holds.
+
+  Changed: each job reads an API key from a variable of its own, so that one stolen
+  key does not open everything: `ASTIS_SIGN_API_KEY`, `ASTIS_FILE_API_KEY`,
+  `ASTIS_RELEASE_API_KEY`, `ASTIS_APPROVE_API_KEY`, `ASTIS_VERIFY_API_KEY`, `ASTIS_SEAL_API_KEY`.
+  Sealing still accepts `ASTIS_API_KEY`; nothing else does.
+
+  Known limits:
+  - The image commands work for organizations where release signing is switched on.
+  - The Windows and macOS files carry the ASTIS signature and no signature of
+    Microsoft or Apple, so the system may warn when you open a file that was
+    downloaded with a browser.
+  - On Windows there is no key store: the key for Git is read from `ASTIS_SIGN_API_KEY`.
+  - There is no build for Windows on ARM.
+  - GitHub and GitLab show no "Verified" for these commits; check them with
+    `git-verify`.
+- The files of this release were signed with `astis-cli file-sign`. Earlier ways to
+  check a signature work as before: see [VERIFYING.md](VERIFYING.md).
+- astis-cli 0.7.0 remains available under `dist/`.
+
 ## 2026-12-18 — astis-cli 0.7.0, astis-exec 0.4.0
 
 - **astis-cli 0.7.0** — seal/encrypt CLI · linux/darwin × amd64/arm64, windows × amd64

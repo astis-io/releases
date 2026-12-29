@@ -13,7 +13,7 @@ never the file.
 Each asset ships a `<asset>.sha256` next to it:
 
 ```sh
-echo "$(cat astis-cli-0.7.0-darwin-arm64.tar.gz.sha256)  astis-cli-0.7.0-darwin-arm64.tar.gz" | sha256sum -c
+echo "$(cat astis-cli-0.8.0-darwin-arm64.tar.gz.sha256)  astis-cli-0.8.0-darwin-arm64.tar.gz" | sha256sum -c
 ```
 
 ## 2. Signature (PGP, over the SHA-256 digest)
@@ -25,7 +25,7 @@ who sign through the same API send it only digests as well.
 A direct consequence: the signature is over the digest, so the **conventional**
 
 ```sh
-gpg --verify astis-cli-0.7.0-darwin-arm64.tar.gz.asc astis-cli-0.7.0-darwin-arm64.tar.gz   # ❌ BAD
+gpg --verify astis-cli-0.8.0-darwin-arm64.tar.gz.asc astis-cli-0.8.0-darwin-arm64.tar.gz   # ❌ BAD
 ```
 
 does **not** work — `gpg` would hash the whole file, but the signature is over the
@@ -43,8 +43,8 @@ gpg --homedir "$K" --with-colons --fingerprint \
 #    must print exactly one line: 1F1101A1778EEDFECF22C9A7B4615113F3C05CDB
 
 # 2. Hash the file locally, give gpg only the digest, keep gpg's status lines
-openssl dgst -sha256 -binary astis-cli-0.7.0-darwin-arm64.tar.gz \
-  | gpg --homedir "$K" --status-fd 1 --verify astis-cli-0.7.0-darwin-arm64.tar.gz.asc - > status.txt
+openssl dgst -sha256 -binary astis-cli-0.8.0-darwin-arm64.tar.gz \
+  | gpg --homedir "$K" --status-fd 1 --verify astis-cli-0.8.0-darwin-arm64.tar.gz.asc - > status.txt
 
 # 3. Exactly one good signature, nothing bad or unverifiable, made by the pinned key
 grep -c '^\[GNUPG:\] GOODSIG ' status.txt
@@ -71,7 +71,7 @@ Or use the helper, which does steps 1–4 for you and prints `OK: …` only if t
 pass:
 
 ```sh
-./verify.sh dist/astis-cli/v0.7.0/astis-cli-0.7.0-darwin-arm64.tar.gz
+./verify.sh dist/astis-cli/v0.8.0/astis-cli-0.8.0-darwin-arm64.tar.gz
 ```
 
 ## 3. Verify over HTTP (no gpg, no account)
@@ -81,11 +81,11 @@ yourself; the endpoint needs no API key. ASTIS finds the signer's public key fro
 the signature itself, so you don't even supply a key:
 
 ```sh
-HASH=$(openssl dgst -sha256 -binary astis-cli-0.7.0-darwin-arm64.tar.gz | base64)
+HASH=$(openssl dgst -sha256 -binary astis-cli-0.8.0-darwin-arm64.tar.gz | base64)
 
 curl -sS https://api.astis.io/public/v1/verify \
   -H 'Content-Type: application/json' \
-  --data "$(jq -n --arg h "$HASH" --rawfile s astis-cli-0.7.0-darwin-arm64.tar.gz.asc \
+  --data "$(jq -n --arg h "$HASH" --rawfile s astis-cli-0.8.0-darwin-arm64.tar.gz.asc \
             '{hash_b64:$h, signature_pgp:$s}')"
 # → {"valid": true, "signerFingerprint": "…", "keyRevoked": false, "keyExpired": false}
 ```
@@ -152,7 +152,7 @@ be removed or changed without breaking the signature:
 | `signer_key_url@astis.io` | `https://api.astis.io/public/v1/keys/<fingerprint>`, where the key can be fetched |
 
 ```sh
-gpg --list-packets astis-cli-0.7.0-darwin-arm64.tar.gz.asc | grep notation
+gpg --list-packets astis-cli-0.8.0-darwin-arm64.tar.gz.asc | grep notation
 ```
 
 The notations are information, not a check: whoever makes a signature writes them,

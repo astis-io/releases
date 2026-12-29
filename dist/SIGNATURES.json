@@ -5,7 +5,7 @@
     "signing_subkey_fingerprint": "210331877D3348FEE2364DD01063E88BE978CE54",
     "uid": "ASTIS Signing Key <signing@astis.io>"
   },
-  "count": 23,
+  "count": 28,
   "signatures": [
     {
       "file": "astis-cli/v0.6.1/astis-cli-0.6.1-darwin-amd64.tar.gz",
@@ -143,6 +143,36 @@
       "file": "astis-exec/v0.4.0/astis-exec-0.4.0-linux-arm64.tar.gz",
       "sha256": "c99177aaf558960d6bb572b5549ebd9cf4339f7e61e59c1d616194e0d008f68f",
       "audit_event_id": "fe71cc1c-fde0-4e23-9cfe-c27df0475e06",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-cli/v0.8.0/astis-cli-0.8.0-darwin-amd64.tar.gz",
+      "sha256": "5988a20aff8d5ae5791b03e9673d07c190fe1841e8e1a1842dbe5b60acd6b5f1",
+      "audit_event_id": "7ea82c56-0f85-4c67-a335-42ba9c81d681",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-cli/v0.8.0/astis-cli-0.8.0-darwin-arm64.tar.gz",
+      "sha256": "f7732beb4c9f7492d61d261cc0899aa9f3f61a1979cf4fc12588157f80b10b5f",
+      "audit_event_id": "8c7af3dd-370d-4ba1-92cf-78784fd3dda1",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-cli/v0.8.0/astis-cli-0.8.0-linux-amd64.tar.gz",
+      "sha256": "5f725edd2ae8145bc75a8ebaa06c29bcb9c0a3a85d0ee1e74a8c59653654bab3",
+      "audit_event_id": "d52871fd-6dbe-4324-81b6-dfe37e2d05ad",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-cli/v0.8.0/astis-cli-0.8.0-linux-arm64.tar.gz",
+      "sha256": "1521af7be002c5697957794fad1ec1daf0cd415f57ac442d3b2fab1b0a8e708d",
+      "audit_event_id": "76a41f2e-eab7-4b53-bbc5-91d08f3d08a4",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-cli/v0.8.0/astis-cli-0.8.0-windows-amd64.zip",
+      "sha256": "8d96c9966b0e69caa7d1ca4c599df42def16eb83d6d9dbc2d23c7f54c5dbf0d2",
+      "audit_event_id": "1f043acd-abe1-4157-96cf-045b68fba1e6",
       "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
     }
   ]
