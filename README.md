@@ -112,6 +112,8 @@ astis-cli image-release registry.example.com/shop/portal@sha256:<digest> \
 - the checkout has the full history and is exactly `HEAD`, with no untracked files that Git does not ignore;
 - every base image in the Dockerfile is approved in ASTIS and named by its digest, not by a variable or a tag alone.
 
+**On Windows,** Git changes line ends on checkout by default, and `image-release` refuses files that are not byte for byte those of the commit. Before you clone the repository, run `git config --global core.autocrlf false`.
+
 The signatures go into the registry, beside the image, with your `docker login`. Kyverno finds them there. Each statement is signed twice, with ECDSA P-256 and with ML-DSA-65.
 
 The CLI checks the Dockerfile and the Git history you provide. Those checks alone don't establish which inputs produced the image in the registry. `--also-built` compares the digest you supply with the digest of the image you are releasing. A match tells you the two values are equal. It doesn't establish who produced the second build or which base image either build used.
