@@ -5,7 +5,7 @@
     "signing_subkey_fingerprint": "210331877D3348FEE2364DD01063E88BE978CE54",
     "uid": "ASTIS Signing Key <signing@astis.io>"
   },
-  "count": 28,
+  "count": 32,
   "signatures": [
     {
       "file": "astis-cli/v0.6.1/astis-cli-0.6.1-darwin-amd64.tar.gz",
@@ -173,6 +173,30 @@
       "file": "astis-cli/v0.8.0/astis-cli-0.8.0-windows-amd64.zip",
       "sha256": "8d96c9966b0e69caa7d1ca4c599df42def16eb83d6d9dbc2d23c7f54c5dbf0d2",
       "audit_event_id": "1f043acd-abe1-4157-96cf-045b68fba1e6",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-exec/v0.5.0/astis-exec-0.5.0-darwin-amd64.tar.gz",
+      "sha256": "98f67ea9a96f116b49e525bdd94292bf9f058a28e443aef5fbb9847c1ec25cdc",
+      "audit_event_id": "ae79dbc3-a6ad-4f24-9831-a585b49052f3",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-exec/v0.5.0/astis-exec-0.5.0-darwin-arm64.tar.gz",
+      "sha256": "4db7515f8b5ab42bd2dd44c0de3ee799e336c739bf607fdaf89e1853ef622f67",
+      "audit_event_id": "6f632efe-e985-4aca-aec2-188d6ec293a3",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-exec/v0.5.0/astis-exec-0.5.0-linux-amd64.tar.gz",
+      "sha256": "3fac4947df3478260b4a6bb7492591170e9a8b4b48d7dfd4c5f33f74d2077dec",
+      "audit_event_id": "1c3f72a8-e9d4-4c5b-a9cc-a377027d6702",
+      "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
+    },
+    {
+      "file": "astis-exec/v0.5.0/astis-exec-0.5.0-linux-arm64.tar.gz",
+      "sha256": "06f0910b48f70a58d1a786dc3e32ba99335db4c90794a8b15edab8af9f2ed692",
+      "audit_event_id": "8f07d413-3ddc-4536-91b4-e48b2312a238",
       "signer_key_url": "https://api.astis.io/public/v1/keys/1F1101A1778EEDFECF22C9A7B4615113F3C05CDB"
     }
   ]

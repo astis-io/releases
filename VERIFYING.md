@@ -42,7 +42,7 @@ gpg --homedir "$K" --with-colons --fingerprint \
   | awk -F: '$1 == "pub" { p = 1; next } $1 == "fpr" && p { print $10; p = 0 }'
 #    must print exactly one line: 1F1101A1778EEDFECF22C9A7B4615113F3C05CDB
 
-# 2. Hash the file locally, give gpg only the digest, keep gpg's status lines
+# 2. Hash the file locally, give gpg only the digest, keep the status lines of gpg
 openssl dgst -sha256 -binary astis-cli-0.8.0-darwin-arm64.tar.gz \
   | gpg --homedir "$K" --status-fd 1 --verify astis-cli-0.8.0-darwin-arm64.tar.gz.asc - > status.txt
 
@@ -141,7 +141,7 @@ signature made with it, earlier releases included, so those checks fail.
 
 ## Notations in each signature
 
-Each signature carries four notations in its hashed (signed) area, so they cannot
+Each signature carries at least these four notations in its hashed (signed) area, so they cannot
 be removed or changed without breaking the signature:
 
 | notation | value |

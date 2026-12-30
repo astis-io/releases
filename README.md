@@ -72,8 +72,10 @@ These checks look at the key that was used for signing. You don't need an API ke
 
 ```sh
 export ASTIS_FILE_API_KEY="$(pass show astis/file-key | head -n 1)"
-astis-cli file-sign app-1.4.0.tar.gz        # writes app-1.4.0.tar.gz.asc
+astis-cli file-sign app-1.4.0.tar.gz
 ```
+
+It writes `app-1.4.0.tar.gz.asc`.
 
 Whoever receives the file needs no ASTIS account:
 
@@ -226,8 +228,8 @@ Earlier builds stay in `dist/`. If you run one of these, read its note.
   computes the fingerprint of that key itself (the hex SHA-256 of the raw X25519
   public key) and compares it with the pin. If you rely on the pin, use 0.7.0. Note
   that 0.7.0 writes `ASTIS:v3` by default: for pods whose client reads only
-  `ASTIS:v2` (astis-exec 0.2.0, the Python, Node.js and Java SDKs, the Spring Boot
-  starter; see [which clients read which](#which-clients-read-astisv3-and-which-need-astisv2)),
+  `ASTIS:v2` (astis-exec 0.2.0; the Python, Node.js and Java SDKs and the Spring Boot
+  starter before 0.2.0; see [which clients read which](#which-clients-read-astisv3-and-which-need-astisv2)),
   seal with `astis-cli encrypt --envelope-format v2`.
 
 ## Direct download
@@ -277,19 +279,21 @@ namespace and service account, so the key service opens it only for that workloa
 |---|---|
 | astis-exec 0.4.0 and later | `ASTIS:v3` and `ASTIS:v2` |
 | Go SDK | `ASTIS:v3` and `ASTIS:v2` |
-| Python, Node.js and Java SDKs; Spring Boot starter | `ASTIS:v2` only |
+| Python, Node.js and Java SDKs; Spring Boot starter — 0.2.0 and later | `ASTIS:v3` and `ASTIS:v2` |
+| Python, Node.js and Java SDKs; Spring Boot starter — 0.1.x | `ASTIS:v2` only |
 | astis-exec 0.2.0 | `ASTIS:v2` only; see [Security notes](#security-notes-for-earlier-versions) |
 
 For a client that reads only `ASTIS:v2`, seal with
 `astis-cli encrypt --envelope-format v2`.
 
-astis-exec 0.4.0 also presents a pod-bound token (TokenRequest) as the pod proof, which an
+astis-exec 0.4.0 and later also present a pod-bound token (TokenRequest) as the pod proof, which an
 organization on ASTIS HYOK CVS checks. For that, the pod's service account needs RBAC
 permission to request a token for itself (`create` on `serviceaccounts/token`). Without
 it, the default mode falls back to the projected service-account token, the one 0.2.0
-always sends, and an organization that requires the pod proof refuses it. astis-exec
-0.4.0 refuses an envelope format it does not know before starting the application, and
-logs nothing derived from a secret. Its source is in
+always sends, and an organization that requires the pod proof refuses it. They
+refuse an envelope format they do not know before starting the application, and log
+nothing derived from a secret. From 0.5.0, astis-exec waits up to 5 minutes, with the same
+session keys, while ASTIS or your organization's key service does not answer. Its source is in
 [astis-io/astis-sdk](https://github.com/astis-io/astis-sdk/tree/main/sdks/go/cmd/astis-exec).
 `manifests/astis-exec/latest.json` always names the current build.
 

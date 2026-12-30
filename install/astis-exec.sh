@@ -17,7 +17,7 @@ set -eu
 PRODUCT="astis-exec"
 # Lowest version this installer accepts, whatever the manifest says. Raised at each
 # release, so that a manifest cannot steer the installer to an older signed build.
-MIN_VERSION="0.4.0"
+MIN_VERSION="0.5.0"
 # yes: run the unpacked binary with --version and refuse unless it prints
 # "<product> <version>". astis-mcpd 0.1.0 has no --version flag, so its installer says no.
 CHECK_VERSION="yes"

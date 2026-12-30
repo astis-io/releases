@@ -5,6 +5,30 @@ and a detached PGP signature over that SHA-256 digest (`.asc`); the list of
 signatures (`dist/SIGNATURES.json`) is itself signed. See [VERIFYING.md](VERIFYING.md)
 to verify.
 
+## 2026-12-30 — astis-exec 0.5.0
+
+- **astis-exec 0.5.0** · linux/darwin × amd64/arm64 (Unix-only)
+  - **Waits instead of exiting.** While ASTIS does not answer, answers 5xx or 429, or your
+    organization's key service is sealed, astis-exec tries again in the same process with the
+    same session keys, for up to 5 minutes. `--wait` or `ASTIS_WAIT` sets another limit; `0`
+    turns waiting off. An answer that is final, such as a refusal, is reported at once.
+  - Says what is wrong in its own settings before it sends anything to ASTIS: a wrong command name,
+    an option it does not know, an API URL that is not one, and every sealed value that was cut or
+    has a field missing, with the name of its variable.
+  - Drops blanks inside an envelope (a value wrapped by hand in YAML).
+  - With `--fork`, zeroes its own buffers with the values once the application has started.
+  - On Linux, astis-exec makes its own process non-dumpable while it works; the application it
+    starts does not inherit this.
+- **Before you upgrade.** The application starts only after its secrets are open. A liveness
+  probe that fails while astis-exec waits restarts the container, and a restarted container has
+  new session keys and is refused until the pod is replaced. Add a `startupProbe` that allows
+  for the wait, or set a shorter wait.
+- Anything before the `--` that is not an option of astis-exec was passed over by 0.4.0 and is an
+  error now. The command after the `--` is not looked into.
+- The Workload Secrets API key, the Role for the pod proof and the sealed values stay as they
+  were for 0.4.0.
+- astis-exec 0.4.0 and 0.2.0 remain available under `dist/`.
+
 ## 2026-12-29 — astis-cli 0.8.0
 
 - **astis-cli 0.8.0** · linux/darwin × amd64/arm64, windows × amd64
